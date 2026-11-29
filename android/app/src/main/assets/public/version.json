@@ -1,10 +1,10 @@
 {
-  "version": "3.8.0",
-  "build": 2026112901,
-  "releaseDate": "2026-11-29T01:05:00.000Z",
+  "version": "3.8.1",
+  "build": 2026112902,
+  "releaseDate": "2026-11-29T20:20:00.000Z",
   "features": [
-    "Tipografia otimizada para celular/PWA: aumento da escala base e dos textos mínimos (12px a 15.5px) para leitura confortável no smartphone",
-    "Sincronização em nuvem da tabela turnos_caixa no Supabase: abertura e fechamento de caixa sincronizados em tempo real entre celular e notebook",
-    "Novo Módulo Financeiro Completo (Contas a Pagar/Receber, Despesas Fixas, DRE Contábil Completa até o Lucro Líquido Real e DFC pelo Método Direto) com sincronização na tabela lancamentos_financeiros"
+    "Leitura Automática Real de Cupons Fiscais por Foto via Google Gemini Vision IA (substituindo o OCR simulado anterior)",
+    "Compressão automática da imagem no celular para leitura rápida no 4G/Wi-Fi, extração de supermercado, data, itens, quantidades e preços pagos",
+    "Configuração segura da chave gratuita da API do Gemini direto na aba Foto do Cupom Fiscal (ou via Painel Master da empresa), sem expor chaves no código-fonte"
   ]
 }

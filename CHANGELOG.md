@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org/l
 
 ---
 
+## [3.8.1] - 2026-11-29
+
+### Adicionado (Leitura Real de Cupons Fiscais por Foto — Gemini Vision IA)
+- **`src/services/receiptOcrService.ts` (novo)** e **`src/components/InvoicePriceUpdaterModal.tsx`**:
+  - Substituído o OCR simulado da aba **Foto do Cupom Fiscal** por leitura real com **Google Gemini Vision (`gemini-2.5-flash` / `gemini-2.0-flash`)**.
+  - Compressão automática da foto no celular (`max 1600px`, JPEG 0.85) antes do envio, extraindo automaticamente nome do supermercado, CNPJ, data, chave de acesso e todos os itens com quantidade, unidade e preço pago.
+  - Suporte seguro à chave da API do Gemini configurada por empresa (Painel Master/Supabase) ou salva localmente no aparelho, sem jamais expor a chave no código-fonte público.
+- Versão `v3.8.1` (Build `2026112902`, Android `versionCode 71`).
+
+---
 ## [3.8.0] - 2026-11-29
 
 ### Adicionado & Aprimorado (Tipografia Mobile/PWA, Caixa em Nuvem e Módulo Financeiro DRE & DFC)

@@ -31,6 +31,11 @@ import { formatCurrency } from "@/lib/utils";
 import { LocaleCurrencyInput, LocaleNumberInput } from "@/components/ui/LocaleInputs";
 import { BarcodeScannerModal } from "@/components/BarcodeScannerModal";
 import { addCompraNotaFiscal, loadEstabelecimentos } from "@/services/marketSurveyService";
+import {
+  parseReceiptPhotoWithGemini,
+  resolveGeminiApiKey,
+  saveLocalGeminiApiKey,
+} from "@/services/receiptOcrService";
 
 interface InvoicePriceUpdaterModalProps {
   isOpen: boolean;
@@ -49,7 +54,17 @@ export const InvoicePriceUpdaterModal: React.FC<InvoicePriceUpdaterModalProps> =
 }) => {
   const [activeTab, setActiveTab] = useState<
     "nfce_key" | "upload_xml" | "photo_cupom" | "paste_csv"
-  >("nfce_key");
+  >("photo_cupom");
+
+  // Gemini Vision OCR state
+  const [geminiKeyInput, setGeminiKeyInput] = useState<string>(
+    () => resolveGeminiApiKey().apiKey
+  );
+  const [showKeyConfig, setShowKeyConfig] = useState<boolean>(
+    () => !resolveGeminiApiKey().apiKey
+  );
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [ocrModelUsed, setOcrModelUsed] = useState<string | null>(null);
 
   // Catalog loaded from storage
   const [catalog, setCatalog] = useState<CotacaoInsumo[]>(() =>
@@ -171,28 +186,51 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
     setCsvInput(sample);
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSaveGeminiKey = () => {
+    saveLocalGeminiApiKey(geminiKeyInput);
+    if (geminiKeyInput.trim()) {
+      setShowKeyConfig(false);
+      setErrorMessage(null);
+      setSuccessNotice("Chave Gemini API salva com segurança neste aparelho!");
+      setTimeout(() => setSuccessNotice(null), 3000);
+    }
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setErrorMessage(null);
     setSuccessNotice(null);
+    setOcrModelUsed(null);
     setIsProcessing(true);
 
-    // Simulate OCR detection of receipt lines
-    setTimeout(() => {
-      const sample = `LEITE CONDENSADO MOÇA 395G; 6.89; 6
-CREME DE LEITE ITALAC 200G; 2.49; 8
-NUTELLA POTE 650G; 39.90; 2
-DOCE DE LEITE ITAMBE 350G; 9.98; 4
-LEITE NINHO INTEGRAL 380G; 16.90; 2
-MORANGO CONGELADO 1KG; 21.90; 2`;
-      const res = parseReceiptTextOrCsv(sample, catalog);
-      res.storeName = `Cupom Fiscal Fotografado (${file.name})`;
-      setParsedReceipt(res);
-      setSelectedItems(res.items);
+    try {
+      const { result, previewDataUrl, modelUsed } = await parseReceiptPhotoWithGemini(
+        file,
+        catalog,
+        geminiKeyInput
+      );
+      setPhotoPreviewUrl(previewDataUrl);
+      setOcrModelUsed(modelUsed);
+      setParsedReceipt(result);
+      setSelectedItems(result.items);
+      setSuccessNotice(
+        `✓ Cupom lido com sucesso via Gemini Vision (${modelUsed})! ${result.items.length} item(ns) extraído(s). Revise e clique em Aplicar.`
+      );
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Erro ao ler foto do cupom fiscal com Gemini Vision."
+      );
+      if (!resolveGeminiApiKey(geminiKeyInput).apiKey) {
+        setShowKeyConfig(true);
+      }
+    } finally {
       setIsProcessing(false);
-    }, 900);
+      e.target.value = "";
+    }
   };
 
   const handleToggleSelectItem = (id: string) => {
@@ -532,28 +570,119 @@ MORANGO CONGELADO 1KG; 21.90; 2`;
             </div>
           )}
 
-          {/* TAB 3: Photo / Receipt image */}
+          {/* TAB 3: Photo / Receipt image (Gemini Vision Real OCR) */}
           {activeTab === "photo_cupom" && (
             <div className="space-y-3 rounded-xl border border-border/80 bg-background/50 p-4">
-              <label className="block text-xs font-bold text-foreground">
-                Fotografe ou envie a imagem do cupom fiscal impresso:
-              </label>
-              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border p-6 text-center hover:border-primary/60 transition-colors">
-                <Camera className="h-8 w-8 text-primary mb-2" />
-                <p className="text-xs font-semibold text-foreground">
-                  Fotografe o cupom fiscal ou escolha uma imagem
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  O sistema reconhecerá automaticamente produtos como Leite Condensado, Creme de Leite, Nutella, etc.
-                </p>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handlePhotoUpload}
-                  className="mt-3 text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-primary-foreground"
-                />
+              {/* Status / Configuração da Chave Gemini */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card px-3 py-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary shrink-0" />
+                  <span className="font-bold text-foreground">
+                    Leitura Automática por Foto (Gemini Vision IA)
+                  </span>
+                </div>
+                {resolveGeminiApiKey(geminiKeyInput).apiKey && !showKeyConfig ? (
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                      ✓ API Conectada {ocrModelUsed ? `(${ocrModelUsed})` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowKeyConfig(true)}
+                      className="text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      Alterar chave
+                    </button>
+                  </div>
+                ) : (
+                  <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    Chave API necessária
+                  </span>
+                )}
               </div>
+
+              {showKeyConfig && (
+                <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-2 text-xs">
+                  <p className="font-bold text-foreground">
+                    Cole sua chave gratuita da API do Google Gemini (salva apenas na sua empresa/aparelho):
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="password"
+                      value={geminiKeyInput}
+                      onChange={(e) => setGeminiKeyInput(e.target.value)}
+                      placeholder="AIzaSy..."
+                      className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-xs font-mono focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveGeminiKey}
+                      className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90"
+                    >
+                      Salvar Chave
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Não tem chave ainda? Crie gratuitamente em{" "}
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary font-bold underline"
+                    >
+                      aistudio.google.com/apikey
+                    </a>
+                    . A chave não fica no código público; fica guardada só na sua conta/aparelho.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/40 bg-card/50 p-6 text-center hover:border-primary transition-colors">
+                {isProcessing ? (
+                  <div className="flex flex-col items-center gap-2 py-2">
+                    <RefreshCw className="h-8 w-8 text-primary animate-spin" />
+                    <p className="text-xs font-bold text-foreground">
+                      Lendo itens, quantidades e preços do cupom com Gemini Vision IA...
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Isso leva cerca de 3 a 6 segundos.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <Camera className="h-8 w-8 text-primary mb-2" />
+                    <p className="text-xs font-bold text-foreground">
+                      Fotografe o Cupom Fiscal ou escolha a foto da galeria
+                    </p>
+                    <p className="text-[11px] text-muted-foreground mt-1 max-w-md">
+                      A IA extrai automaticamente o nome do supermercado, data, todos os produtos, quantidades e preços pagos — pronto para atualizar suas Fichas Técnicas e lançar na DFC!
+                    </p>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handlePhotoUpload}
+                      className="mt-3 text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-primary file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-primary-foreground cursor-pointer"
+                    />
+                  </>
+                )}
+              </div>
+
+              {photoPreviewUrl && (
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-2.5">
+                  <img
+                    src={photoPreviewUrl}
+                    alt="Prévia do cupom fiscal"
+                    className="h-16 w-16 rounded-lg object-cover border border-border shrink-0"
+                  />
+                  <div className="text-xs">
+                    <p className="font-bold text-foreground">Foto do cupom carregada</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Confira os itens extraídos abaixo. Você pode editar qualquer preço ou quantidade antes de aplicar.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
