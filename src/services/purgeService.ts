@@ -133,6 +133,8 @@ export async function purgeCompanyEverywhere(
       "estabelecimentos_pesquisa",
       "compras_notas_fiscais",
       "clientes_fidelidade",
+      "turnos_caixa",
+      "lancamentos_financeiros",
     ]) {
       await run(table, () => scope(db.from(table).delete()));
     }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   X,
   Lock,
@@ -22,6 +22,7 @@ import {
   openCashShift,
   closeCashShift,
   formatShiftClosingReport,
+  syncCashShiftsWithSupabase,
 } from "@/services/cashShiftService";
 import { VendaDetalhada } from "@/types/dashboard";
 
@@ -59,6 +60,13 @@ export const CashShiftModal: React.FC<CashShiftModalProps> = ({
   const [maquininhaFechamento, setMaquininhaFechamento] = useState("");
   const [observacoesFechamento, setObservacoesFechamento] = useState("");
   const [closedShiftResult, setClosedShiftResult] = useState<CashShift | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    syncCashShiftsWithSupabase(empresaId).then(({ currentShift: synced }) => {
+      onShiftUpdated(synced);
+    });
+  }, [isOpen, empresaId]);
 
   if (!isOpen) return null;
 

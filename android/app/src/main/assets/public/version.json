@@ -1,10 +1,10 @@
 {
-  "version": "3.7.5",
-  "build": 2026112802,
-  "releaseDate": "2026-11-28T17:05:00.000Z",
+  "version": "3.8.0",
+  "build": 2026112901,
+  "releaseDate": "2026-11-29T01:05:00.000Z",
   "features": [
-    "PereiraLabs IA 100% isolada por empresa: removidos os combos, cotações de R$ 398,64/mês e sobras de despensa fixos da Roze em empresas novas ou vazias",
-    "Combos Inteligentes, Radar de Redução de Custo, Simulador de Meta e Resumo Executivo agora usam exclusivamente os produtos, cotações e nome reais da empresa ativa",
-    "Corrigido texto \"undefined lidera com undefined un. vendidas\" quando a empresa ainda não possui vendas registradas"
+    "Tipografia otimizada para celular/PWA: aumento da escala base e dos textos mínimos (12px a 15.5px) para leitura confortável no smartphone",
+    "Sincronização em nuvem da tabela turnos_caixa no Supabase: abertura e fechamento de caixa sincronizados em tempo real entre celular e notebook",
+    "Novo Módulo Financeiro Completo (Contas a Pagar/Receber, Despesas Fixas, DRE Contábil Completa até o Lucro Líquido Real e DFC pelo Método Direto) com sincronização na tabela lancamentos_financeiros"
   ]
 }

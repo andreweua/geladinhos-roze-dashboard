@@ -127,8 +127,39 @@
   }
 }
 
-/* Evita zoom automático involuntário do Safari iOS e Android ao focar em inputs */
+/* Tipografia otimizada para celular / PWA + evita zoom automático em inputs */
 @media screen and (max-width: 768px) {
+  html {
+    font-size: 17.5px;
+  }
+
+  body {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  /* Eleva tamanhos mínimos de texto no mobile para leitura confortável no PWA */
+  .text-\[9px\],
+  .text-\[10px\] {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+
+  .text-\[11px\] {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+
+  .text-xs {
+    font-size: 14px !important;
+    line-height: 1.45 !important;
+  }
+
+  .text-sm {
+    font-size: 15.5px !important;
+    line-height: 1.5 !important;
+  }
+
   input, select, textarea {
     font-size: 16px !important;
   }

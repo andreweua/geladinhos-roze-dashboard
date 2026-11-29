@@ -21,6 +21,7 @@ import {
   Users,
   Train,
   ChevronRight,
+  Wallet,
 } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/brand.config";
 import { Header } from "@/components/Header";
@@ -34,6 +35,7 @@ import { TechnicalSheetAndDreSection } from "@/components/TechnicalSheetAndDreSe
 import { AiIntelligenceSection } from "@/components/AiIntelligenceSection";
 import { LocalMarketAndInvoicesSection } from "@/components/LocalMarketAndInvoicesSection";
 import { StockAuditSection } from "@/components/StockAuditSection";
+import { FinanceSection } from "@/components/FinanceSection";
 import { InvoicePriceUpdaterModal } from "@/components/InvoicePriceUpdaterModal";
 import { PointOfSaleModal } from "@/components/PointOfSaleModal";
 import { QuickOperationsModal } from "@/components/QuickOperationsModal";
@@ -63,7 +65,11 @@ import {
 import { THEME_COLOR_PALETTES } from "@/types/multiTenant";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CashShiftModal } from "@/components/cash/CashShiftModal";
-import { CashShift, getCurrentShift } from "@/services/cashShiftService";
+import {
+  CashShift,
+  getCurrentShift,
+  syncCashShiftsWithSupabase,
+} from "@/services/cashShiftService";
 import { CustomerReceiptView } from "@/components/CustomerReceiptView";
 import { CustomersCrmView } from "@/components/CustomersCrmView";
 import { syncCustomersWithSupabase } from "@/services/customerService";
@@ -183,15 +189,15 @@ export function App() {
     getDateRangeForPreset("7dias")
   );
 
-  // Active App Section: "inicio" (default) | "fichas" | "cotacoes" | "gestao" | "completo" | "consultoria" | "clientes"
+  // Active App Section: "inicio" (default) | "fichas" | "cotacoes" | "gestao" | "financeiro" | "completo" | "consultoria" | "clientes"
   const [activeSection, setActiveSection] = useState<
-    "inicio" | "fichas" | "cotacoes" | "gestao" | "completo" | "consultoria" | "clientes"
+    "inicio" | "fichas" | "cotacoes" | "gestao" | "financeiro" | "completo" | "consultoria" | "clientes"
   >("inicio");
   const activeSectionRef = useRef(activeSection);
   activeSectionRef.current = activeSection;
 
-  // Sub-aba de Gestão & Inteligência ("ia" | "auditoria")
-  const [gestaoSubTab, setGestaoSubTab] = useState<"ia" | "auditoria">("ia");
+  // Sub-aba de Gestão & Inteligência ("ia" | "auditoria" | "financeiro")
+  const [gestaoSubTab, setGestaoSubTab] = useState<"ia" | "auditoria" | "financeiro">("ia");
   const [selectedProductId, setSelectedProductId] = useState<string>(() => {
     const initialSnap = getLocalSnapshot();
     return initialSnap.produtos[0]?.id || "prod-doce-de-leite";
@@ -455,6 +461,11 @@ export function App() {
 
   // Sincronização reativa instantânea quando a empresa ativa mudar de nome, dados ou tema
   useEffect(() => {
+    // Sincroniza turnos de caixa da empresa ativa ao iniciar
+    syncCashShiftsWithSupabase(getActiveCompanyId()).then(({ currentShift: syncedShift }) => {
+      setCurrentShift(syncedShift);
+    });
+
     return subscribeCompanyChange((comp) => {
       const immediateSnap = getLocalSnapshot(comp.id);
       setActiveCompany(comp);
@@ -464,6 +475,11 @@ export function App() {
       setIfoodFeePct(loadCompanyIfoodFeePct(comp.id));
       // Garante isolamento estrito: cada empresa tem seu próprio caixa aberto ou fechado
       setCurrentShift(getCurrentShift(comp.id));
+      syncCashShiftsWithSupabase(comp.id).then(({ currentShift: syncedShift }) => {
+        if (comp.id === getActiveCompanyId()) {
+          setCurrentShift(syncedShift);
+        }
+      });
       loadData(false, comp.id);
     });
   }, [loadData]);
@@ -890,9 +906,13 @@ export function App() {
                 ? "Fichas Técnicas & DRE por Produto"
                 : activeSection === "cotacoes"
                 ? "Cotações de Preços & Mercados Locais"
+                : activeSection === "financeiro"
+                ? "Gestão Financeira — DRE Contábil & DFC"
                 : activeSection === "gestao"
                 ? gestaoSubTab === "ia"
                   ? "PereiraLabs IA (Previsão & Lucro)"
+                  : gestaoSubTab === "financeiro"
+                  ? "Gestão Financeira — DRE Contábil & DFC"
                   : "Auditoria Física de Estoque"
                 : "Painel Completo Unificado"}
             </h2>
@@ -909,8 +929,10 @@ export function App() {
                 ? "Custos dos ingredientes, margem iFood vs Balcão e engenharia de receitas"
                 : activeSection === "cotacoes"
                 ? "Pesquisa de preços com scanner GTIN, listas de compras e NF-e"
+                : activeSection === "financeiro"
+                ? "Contas a pagar e receber, despesas fixas, DRE Completa e Fluxo de Caixa (DFC)"
                 : activeSection === "gestao"
-                ? "Consultoria de inteligência artificial e controle de perdas no estoque"
+                ? "Consultoria de inteligência artificial, controle financeiro e auditoria de estoque"
                 : "Visão panorâmica de todos os módulos"}
             </p>
           </div>
@@ -1458,40 +1480,65 @@ export function App() {
                 </div>
               )}
 
-              {/* TELA 4: GESTÃO & IA */}
+              {/* TELA 4: GESTÃO, IA & FINANCEIRO */}
               {(activeSection === "gestao" || activeSection === "completo") && (
                 <div className="space-y-6">
                   {/* Segment Switcher inside Gestão */}
                   {activeSection === "gestao" && (
-                    <div className="flex items-center justify-center sm:justify-start">
-                      <div className="inline-flex rounded-xl border border-border/80 bg-card p-1 shadow-sm">
+                    <div className="flex items-center justify-center sm:justify-start overflow-x-auto">
+                      <div className="inline-flex flex-wrap rounded-xl border border-border/80 bg-card p-1 shadow-sm gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setGestaoSubTab("financeiro")}
+                          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
+                            gestaoSubTab === "financeiro"
+                              ? "bg-primary text-primary-foreground shadow-sm"
+                              : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          }`}
+                        >
+                          <Wallet className="h-4 w-4 text-emerald-500" />
+                          <span>Financeiro (DRE &amp; DFC)</span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => setGestaoSubTab("ia")}
-                          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+                          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
                             gestaoSubTab === "ia"
                               ? "bg-primary text-primary-foreground shadow-sm"
                               : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                           }`}
                         >
                           <Sparkles className="h-4 w-4 text-amber-400" />
-                          <span>PereiraLabs IA (Previsão & Lucro)</span>
+                          <span>PereiraLabs IA</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setGestaoSubTab("auditoria")}
-                          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+                          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
                             gestaoSubTab === "auditoria"
                               ? "bg-primary text-primary-foreground shadow-sm"
                               : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                           }`}
                         >
                           <ShieldCheck className="h-4 w-4" />
-                          <span>Auditoria de Estoque (Física & Lotes)</span>
+                          <span>Auditoria de Estoque</span>
                         </button>
                       </div>
                     </div>
+                  )}
+
+                  {(activeSection === "completo" || gestaoSubTab === "financeiro") && (
+                    <FinanceSection
+                      key={`fin-${activeCompany.id}`}
+                      empresaId={activeCompany.id}
+                      empresaNome={activeCompany.nome}
+                      analytics={analytics}
+                      dateFilter={dateFilter}
+                      currentShift={currentShift}
+                      onOpenCashShift={() => setCashShiftModalOpen(true)}
+                    />
                   )}
 
                   {(activeSection === "completo" || gestaoSubTab === "ia") && (
@@ -1519,6 +1566,19 @@ export function App() {
                     />
                   )}
                 </div>
+              )}
+
+              {/* TELA DEDICADA: FINANCEIRO (DRE & DFC) */}
+              {activeSection === "financeiro" && (
+                <FinanceSection
+                  key={`fin-page-${activeCompany.id}`}
+                  empresaId={activeCompany.id}
+                  empresaNome={activeCompany.nome}
+                  analytics={analytics}
+                  dateFilter={dateFilter}
+                  currentShift={currentShift}
+                  onOpenCashShift={() => setCashShiftModalOpen(true)}
+                />
               )}
 
               {/* TELA DE CRM: PASSAGEIROS & FIDELIDADE */}

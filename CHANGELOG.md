@@ -7,6 +7,21 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org/l
 
 ---
 
+## [3.8.0] - 2026-11-29
+
+### Adicionado & Aprimorado (Tipografia Mobile/PWA, Caixa em Nuvem e Módulo Financeiro DRE & DFC)
+- **Tipografia Otimizada para Celular / PWA (`src/index.css`)**:
+  - Elevada a escala base de fontes em telas mobile (`max-width: 768px`) para `17.5px` e garantidos tamanhos mínimos confortáveis (`12px` a `15.5px`) nos textos de cards, badges e tabelas no PWA.
+- **Sincronização em Nuvem dos Turnos de Caixa (`src/services/cashShiftService.ts`, `src/components/cash/CashShiftModal.tsx`)**:
+  - Abertura e fechamento de caixa agora são sincronizados automaticamente com a tabela `public.turnos_caixa` no Supabase, isolados por `empresa_id`.
+- **Novo Módulo Financeiro Completo: Contas a Pagar/Receber, DRE Contábil Completa & DFC (`src/services/financeService.ts`, `src/components/FinanceSection.tsx`)**:
+  - Cadastro de entradas e saídas (Despesas Fixas, Investimentos e Financiamentos/Sócios) com status Pago/Pendente, alerta de contas vencidas e sincronização na tabela `public.lancamentos_financeiros`.
+  - **DRE Contábil Completa**: Receita Bruta PDV + Outras Receitas - Taxas - CMV/CPV - Despesas Fixas por categoria = Lucro Líquido Real.
+  - **DFC (Método Direto)**: Fluxo de Atividades Operacionais, Investimentos e Financiamentos + Fundo de Troco do Caixa Aberto = Saldo Projetado em Caixa.
+  - Criada migração SQL `supabase/migrations/20261129_financeiro_e_turnos_caixa.sql`.
+- Versão `v3.8.0` (Build `2026112901`, Android `versionCode 70`).
+
+---
 ## [3.7.5] - 2026-11-28
 
 ### Corrigido (Isolamento Total do Motor PereiraLabs IA)

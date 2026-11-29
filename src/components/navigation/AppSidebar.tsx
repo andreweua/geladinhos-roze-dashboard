@@ -20,6 +20,7 @@ import {
   Award,
   Users,
   Train,
+  Wallet,
 } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/brand.config";
 import { Badge } from "@/components/ui/primitives";
@@ -180,6 +181,26 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 CRM
               </Badge>
             </button>
+
+            {!isCashier && (
+              <button
+                type="button"
+                onClick={() => onSelectTab("financeiro")}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all ${
+                  activeTab === "financeiro"
+                    ? "bg-primary text-primary-foreground font-bold shadow-sm"
+                    : "text-foreground/80 hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <Wallet className="h-4 w-4 shrink-0 text-emerald-500" />
+                  <span>Financeiro (DRE &amp; DFC)</span>
+                </div>
+                <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
+                  Novo
+                </Badge>
+              </button>
+            )}
           </div>
         </div>
 

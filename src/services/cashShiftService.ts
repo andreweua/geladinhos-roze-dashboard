@@ -2,6 +2,33 @@ import { BRAND_CONFIG } from "@/config/brand.config";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { VendaDetalhada } from "@/types/dashboard";
 import { getActiveCompanyId } from "@/services/companyService";
+import { checkIsSupabaseConfigured, supabase } from "@/lib/supabase";
+
+function pushShiftToCloud(shift: CashShift): void {
+  if (!checkIsSupabaseConfigured() || !supabase) return;
+  const client = supabase;
+  Promise.resolve(
+    client.from("turnos_caixa").upsert({
+      id: shift.id,
+      empresa_id: shift.empresaId,
+      operador_nome: shift.operadorNome,
+      data_abertura: shift.dataAbertura,
+      data_fechamento: shift.dataFechamento || null,
+      status: shift.status,
+      abertura: shift.abertura,
+      fechamento: shift.fechamento || null,
+      updated_at: new Date().toISOString(),
+    })
+  )
+    .then((res: any) => {
+      if (res?.error) {
+        console.warn("Aviso ao sincronizar turno de caixa no Supabase:", res.error.message);
+      }
+    })
+    .catch((err) => {
+      console.warn("Falha ao sincronizar turno de caixa:", err);
+    });
+}
 
 export function getCurrentShiftStorageKey(empresaId?: string): string {
   const compId = empresaId || getActiveCompanyId();
@@ -119,6 +146,7 @@ export function openCashShift(params: {
     // ignore
   }
 
+  pushShiftToCloud(newShift);
   return newShift;
 }
 
@@ -232,7 +260,113 @@ export function closeCashShift(params: {
     // ignore
   }
 
+  pushShiftToCloud(closedShift);
   return closedShift;
+}
+
+/**
+ * Sincronização Bidirecional da tabela `turnos_caixa` com o Supabase (estritamente isolada por empresa_id).
+ * Garante que caixas abertos/fechados no celular apareçam no notebook e vice-versa.
+ */
+export async function syncCashShiftsWithSupabase(empresaId?: string): Promise<{
+  currentShift: CashShift | null;
+  history: CashShift[];
+  synced: boolean;
+}> {
+  const compId = empresaId || getActiveCompanyId();
+  const localCurrent = getCurrentShift(compId);
+  const localHistory = getShiftHistory(compId);
+
+  if (!checkIsSupabaseConfigured() || !supabase) {
+    return { currentShift: localCurrent, history: localHistory, synced: false };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("turnos_caixa")
+      .select("*")
+      .eq("empresa_id", compId)
+      .order("data_abertura", { ascending: false })
+      .limit(60);
+
+    if (error || !Array.isArray(data)) {
+      return { currentShift: localCurrent, history: localHistory, synced: false };
+    }
+
+    const remoteMap = new Map<string, CashShift>();
+    for (const r of data) {
+      if (r.empresa_id !== compId) continue;
+      remoteMap.set(r.id, {
+        id: String(r.id),
+        empresaId: String(r.empresa_id),
+        operadorNome: String(r.operador_nome || "Operador de Caixa"),
+        dataAbertura: String(r.data_abertura || new Date().toISOString()),
+        dataFechamento: r.data_fechamento ? String(r.data_fechamento) : undefined,
+        status: r.status === "aberto" ? "aberto" : "fechado",
+        abertura: (r.abertura || {
+          dinheiroCedulas: 0,
+          moedas: 0,
+          maquininhaCartaoInicial: 0,
+          totalFundoTroco: 0,
+        }) as CashShiftAbertura,
+        fechamento: (r.fechamento || undefined) as CashShiftFechamento | undefined,
+      });
+    }
+
+    // Envia turnos locais que ainda não existem na nuvem
+    const allLocal: CashShift[] = [
+      ...(localCurrent ? [localCurrent] : []),
+      ...localHistory,
+    ];
+    const toUpload: Record<string, unknown>[] = [];
+    for (const loc of allLocal) {
+      if (!remoteMap.has(loc.id)) {
+        toUpload.push({
+          id: loc.id,
+          empresa_id: compId,
+          operador_nome: loc.operadorNome,
+          data_abertura: loc.dataAbertura,
+          data_fechamento: loc.dataFechamento || null,
+          status: loc.status,
+          abertura: loc.abertura,
+          fechamento: loc.fechamento || null,
+          updated_at: new Date().toISOString(),
+        });
+        remoteMap.set(loc.id, loc);
+      }
+    }
+
+    if (toUpload.length > 0) {
+      await supabase.from("turnos_caixa").upsert(toUpload);
+    }
+
+    const merged = Array.from(remoteMap.values()).sort(
+      (a, b) => new Date(b.dataAbertura).getTime() - new Date(a.dataAbertura).getTime()
+    );
+
+    const openShift = merged.find((s) => s.status === "aberto") || null;
+    const closedHistory = merged.filter((s) => s.status === "fechado").slice(0, 50);
+
+    try {
+      const curKey = getCurrentShiftStorageKey(compId);
+      if (openShift) {
+        localStorage.setItem(curKey, JSON.stringify(openShift));
+      } else {
+        localStorage.removeItem(curKey);
+      }
+      localStorage.setItem(
+        getShiftHistoryStorageKey(compId),
+        JSON.stringify(closedHistory)
+      );
+    } catch {
+      // ignore
+    }
+
+    return { currentShift: openShift, history: closedHistory, synced: true };
+  } catch (err) {
+    console.warn("Erro ao sincronizar turnos de caixa com Supabase:", err);
+    return { currentShift: localCurrent, history: localHistory, synced: false };
+  }
 }
 
 // Formatar relatório de fechamento de caixa para WhatsApp / Impressão estilo Cupom Fiscal
