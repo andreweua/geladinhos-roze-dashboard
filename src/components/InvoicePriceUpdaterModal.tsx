@@ -301,34 +301,71 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
     );
   };
 
-  const handleApplyUpdates = async () => {
-    const toApply = selectedItems.filter(
-      (item) => item.selected && item.matchedQuotationId
-    );
+  const selectedOnlyItems = useMemo(
+    () => selectedItems.filter((item) => item.selected),
+    [selectedItems]
+  );
 
-    if (toApply.length === 0) {
-      setErrorMessage("Selecione pelo menos um insumo mapeado para atualizar.");
+  const selectedTotalValue = useMemo(
+    () =>
+      Number(
+        selectedOnlyItems
+          .reduce((acc, item) => acc + (Number(item.totalPrice) || 0), 0)
+          .toFixed(2)
+      ),
+    [selectedOnlyItems]
+  );
+
+  const handleApplyUpdates = async () => {
+    const selectedOnly = selectedItems.filter((item) => item.selected);
+
+    if (selectedOnly.length === 0) {
+      setErrorMessage("Marque pelo menos um item da nota para salvar no aplicativo.");
       return;
     }
+
+    const mappedToApply = selectedOnly.filter((item) => item.matchedQuotationId);
 
     setIsProcessing(true);
     setErrorMessage(null);
 
     try {
-      // 1. Update quotation catalog
+      // 1. Atualiza cotações existentes e cadastra novos insumos da nota no catálogo da empresa
       const updatedCatalog = [...catalog];
-      for (const item of toApply) {
-        const catIdx = updatedCatalog.findIndex(
-          (c) => c.id === item.matchedQuotationId
-        );
-        if (catIdx !== -1) {
-          const old = updatedCatalog[catIdx];
-          const newPriceStr = `R$ ${item.unitPrice.toFixed(2).replace(".", ",")}`;
-          updatedCatalog[catIdx] = {
-            ...old,
-            preco_atacado: newPriceStr,
-            preco_varejo: newPriceStr,
-          };
+      for (const item of selectedOnly) {
+        const newPriceStr = `R$ ${item.unitPrice.toFixed(2).replace(".", ",")}`;
+        if (item.matchedQuotationId) {
+          const catIdx = updatedCatalog.findIndex(
+            (c) => c.id === item.matchedQuotationId
+          );
+          if (catIdx !== -1) {
+            const old = updatedCatalog[catIdx];
+            updatedCatalog[catIdx] = {
+              ...old,
+              preco_atacado: newPriceStr,
+              preco_varejo: newPriceStr,
+            };
+          }
+        } else {
+          const existsByName = updatedCatalog.findIndex(
+            (c) => c.produto.toLowerCase().trim() === item.rawDescription.toLowerCase().trim()
+          );
+          if (existsByName !== -1) {
+            updatedCatalog[existsByName] = {
+              ...updatedCatalog[existsByName],
+              preco_atacado: newPriceStr,
+              preco_varejo: newPriceStr,
+            };
+          } else {
+            updatedCatalog.unshift({
+              id: `cot-nf-${Date.now()}-${Math.random().toString(36).slice(-4)}`,
+              categoria: "Frutas & Mercearia",
+              produto: item.rawDescription,
+              preco_varejo: newPriceStr,
+              preco_atacado: newPriceStr,
+              preco_por_grama: newPriceStr,
+            });
+          }
         }
       }
 
@@ -338,16 +375,22 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
         onQuotationsUpdated(updatedCatalog);
       }
 
-      // 2. Recalculate Fichas Técnicas
-      const updatedFichas = applyImportedPricesToFichas(
-        fichasTecnicas,
-        updatedCatalog,
-        toApply
+      // 2. Recalcula Fichas Técnicas quando houver itens mapeados
+      if (mappedToApply.length > 0 && fichasTecnicas.length > 0) {
+        const updatedFichas = applyImportedPricesToFichas(
+          fichasTecnicas,
+          updatedCatalog,
+          mappedToApply
+        );
+        await onSaveBatchFichas(updatedFichas);
+      }
+
+      // 3. Salva no Histórico de Compras Reais (DFC) usando SOMENTE o valor dos itens selecionados
+      const totalSelecionado = Number(
+        selectedOnly
+          .reduce((acc, i) => acc + (Number(i.totalPrice) || 0), 0)
+          .toFixed(2)
       );
-
-      await onSaveBatchFichas(updatedFichas);
-
-      // 3. Save to Preços Pagos (Histórico de Compras Reais)
       try {
         addCompraNotaFiscal({
           estabelecimento_nome: parsedReceipt?.storeName || "Supermercado / Atacado",
@@ -356,24 +399,22 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
             ? `NFC-e ${parsedReceipt.accessKey.slice(-6)}`
             : "Cupom Fiscal Importado",
           chave_acesso: parsedReceipt?.accessKey,
-          valor_total:
-            parsedReceipt?.totalValue ||
-            toApply.reduce((acc, i) => acc + i.totalPrice, 0),
+          valor_total: totalSelecionado,
           origem:
             activeTab === "nfce_key"
               ? "nfc_chave"
               : activeTab === "upload_xml"
                 ? "xml"
                 : "cupom_foto",
-          itens: toApply.map((it) => ({
-            id: `item-${Date.now()}-${Math.random().toString().slice(-4)}`,
+          itens: selectedOnly.map((it) => ({
+            id: `item-${Date.now()}-${Math.random().toString(36).slice(-4)}`,
             descricao: it.rawDescription,
-            insumo_correspondente: it.matchedIngredientName || undefined,
+            insumo_correspondente: it.matchedIngredientName || it.rawDescription,
             quantidade: it.quantity,
             unidade: it.unit,
             preco_unitario_pago: it.unitPrice,
             preco_total: it.totalPrice,
-            aplicado_ficha_tecnica: true,
+            aplicado_ficha_tecnica: Boolean(it.matchedQuotationId),
           })),
         });
       } catch {
@@ -381,7 +422,7 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
       }
 
       setSuccessNotice(
-        `Sucesso! ${toApply.length} insumos tiveram seus preços atualizados no catálogo e todas as 8 Fichas Técnicas foram recalculadas imediatamente!`
+        `✓ ${selectedOnly.length} item(ns) salvos com sucesso (Total: ${formatCurrency(totalSelecionado)})! Compra lançada na DFC e catálogo atualizado.`
       );
       setTimeout(() => {
         onClose();
@@ -652,18 +693,34 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
                   <>
                     <Camera className="h-8 w-8 text-primary mb-2" />
                     <p className="text-xs font-bold text-foreground">
-                      Fotografe o Cupom Fiscal ou escolha a foto da galeria
+                      Fotografe o Cupom Fiscal ou escolha uma foto da galeria
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-1 max-w-md">
-                      A IA extrai automaticamente o nome do supermercado, data, todos os produtos, quantidades e preços pagos — pronto para atualizar suas Fichas Técnicas e lançar na DFC!
+                      A IA extrai automaticamente o nome do supermercado, data, todos os produtos, quantidades e preços pagos — depois você marca apenas os ingredientes que deseja lançar!
                     </p>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      onChange={handlePhotoUpload}
-                      className="mt-3 text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border-0 file:bg-primary file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-primary-foreground cursor-pointer"
-                    />
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                      <label className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 cursor-pointer">
+                        <Camera className="h-4 w-4" />
+                        <span>Tirar Foto (Câmera)</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          onChange={handlePhotoUpload}
+                          className="hidden"
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer">
+                        <Upload className="h-4 w-4" />
+                        <span>Escolher da Galeria</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handlePhotoUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                   </>
                 )}
               </div>
@@ -771,12 +828,18 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span>
-                    Total da Nota:{" "}
-                    <strong className="text-foreground">
-                      {formatCurrency(parsedReceipt.totalValue)}
+                    Total Selecionado:{" "}
+                    <strong className="text-primary text-sm">
+                      {formatCurrency(selectedTotalValue)}
                     </strong>
+                    {parsedReceipt.totalValue > 0 &&
+                      Math.abs(parsedReceipt.totalValue - selectedTotalValue) > 0.01 && (
+                        <span className="ml-1.5 text-[11px] text-muted-foreground">
+                          (Cupom completo: {formatCurrency(parsedReceipt.totalValue)})
+                        </span>
+                      )}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
@@ -930,17 +993,17 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
               {/* Action Button */}
               <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs text-muted-foreground">
-                  {selectedItems.filter((i) => i.selected && i.matchedQuotationId).length}{" "}
-                  insumos selecionados para atualização automática nas 8 Fichas Técnicas.
+                  <strong>{selectedOnlyItems.length}</strong> item(ns) selecionado(s) • Total a lançar:{" "}
+                  <strong className="text-foreground">{formatCurrency(selectedTotalValue)}</strong>
                 </p>
                 <button
                   type="button"
                   onClick={handleApplyUpdates}
-                  disabled={isProcessing}
+                  disabled={isProcessing || selectedOnlyItems.length === 0}
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-50"
                 >
                   <Sparkles className="h-4 w-4" />
-                  Atualizar Catálogo & Recalcular Fichas Técnicas
+                  Salvar {selectedOnlyItems.length} Item(ns) no App ({formatCurrency(selectedTotalValue)})
                 </button>
               </div>
             </div>

@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org/l
 
 ---
 
+## [3.8.3] - 2026-11-29
+
+### Corrigido & Aprimorado (Importador de Cupom Fiscal por Foto)
+- **`src/components/InvoicePriceUpdaterModal.tsx`**:
+  - **Total somente dos itens selecionados**: o valor total exibido na conferência e gravado na compra/DFC agora é calculado exclusivamente pela soma dos itens marcados (`selectedTotalValue`), exibindo o valor total do cupom completo apenas como referência secundária quando houver diferença.
+  - **Liberação de salvamento para empresas novas**: corrigida a trava que exigia mapeamento prévio em catálogo existente; agora qualquer item marcado na nota é salvo no histórico de compras (DFC) e adicionado automaticamente ao catálogo de cotações da empresa.
+  - **Botões separados Câmera vs. Galeria**: adicionados botões distintos **Tirar Foto (Câmera)** (`capture="environment"`) e **Escolher da Galeria** (sem `capture`, permitindo enviar fotos salvas no celular ou computador).
+- Versão `v3.8.3` (Build `2026112904`, Android `versionCode 73`).
+
+---
 ## [3.8.2] - 2026-11-29
 
 ### Corrigido (Modelos Atuais Gemini Vision & Auto-Descoberta)

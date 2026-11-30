@@ -1,9 +1,10 @@
 {
-  "version": "3.8.2",
-  "build": 2026112903,
-  "releaseDate": "2026-11-29T23:00:00.000Z",
+  "version": "3.8.3",
+  "build": 2026112904,
+  "releaseDate": "2026-11-29T23:25:00.000Z",
   "features": [
-    "Atualização dos modelos da API do Google Gemini para a geração atual (gemini-3.6-flash, gemini-3.5-flash-lite, gemini-2.5-flash, gemini-3.8-flash), eliminando erro HTTP 404 do descontinuado gemini-1.5-flash",
-    "Descoberta automática de modelos disponíveis na conta Gemini via /v1beta/models para nunca mais falhar por versão descontinuada"
+    "Importador de Cupom Fiscal: valor total exibido e salvo na DFC agora soma apenas os itens marcados/selecionados (ignorando itens pessoais desmarcados da nota)",
+    "Corrigido bloqueio ao salvar itens em empresas novas sem catálogo pré-cadastrado: agora salva todos os itens marcados no histórico de compras (DFC) e cadastra automaticamente novos insumos no catálogo",
+    "Dois botões dedicados na aba Foto do Cupom Fiscal: Tirar Foto (Câmera) e Escolher da Galeria"
   ]
 }
