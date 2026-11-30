@@ -20,7 +20,7 @@ export function resolveGeminiApiKey(overrideKey?: string): {
   source: "override" | "company" | "local" | "env" | "none";
 } {
   const companyCfg = getActiveCompanyGeminiConfig();
-  const model = companyCfg.model || "gemini-2.5-flash";
+  const model = companyCfg.model || "gemini-3.6-flash";
 
   if (overrideKey && overrideKey.trim()) {
     return { apiKey: overrideKey.trim(), model, source: "override" };
@@ -166,13 +166,64 @@ FORMATO JSON EXATO:
   ]
 }`;
 
-  const modelsToTry = [model, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"].filter(
-    (v, i, a) => Boolean(v) && a.indexOf(v) === i
+  const initialModels = [
+    model,
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-3.8-flash",
+  ].filter(
+    (v, i, a) =>
+      Boolean(v) &&
+      !v.includes("1.5") &&
+      !v.includes("2.0") &&
+      a.indexOf(v) === i
   );
 
-  let lastError = "Não foi possível conectar à API do Gemini.";
+  // Descobre modelos adicionais disponíveis na conta caso os padrões mudem no futuro
+  const discoverAvailableFlashModels = async (): Promise<string[]> => {
+    try {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      );
+      if (!listRes.ok) return [];
+      const listData = await listRes.json();
+      const models: any[] = Array.isArray(listData?.models) ? listData.models : [];
+      return models
+        .filter(
+          (m) =>
+            Array.isArray(m?.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes("generateContent") &&
+            typeof m?.name === "string" &&
+            m.name.includes("gemini") &&
+            !m.name.includes("embedding") &&
+            !m.name.includes("tts") &&
+            !m.name.includes("image-generation")
+        )
+        .map((m) => String(m.name).replace(/^models\//, ""))
+        .sort((a, b) => {
+          const aFlash = a.includes("flash") ? 0 : 1;
+          const bFlash = b.includes("flash") ? 0 : 1;
+          if (aFlash !== bFlash) return aFlash - bFlash;
+          return b.localeCompare(a);
+        })
+        .slice(0, 6);
+    } catch {
+      return [];
+    }
+  };
 
-  for (const targetModel of modelsToTry) {
+  let lastError = "Não foi possível conectar à API do Gemini.";
+  const triedModels = new Set<string>();
+  const queue = [...initialModels];
+  let didDiscover = false;
+
+  while (queue.length > 0) {
+    const targetModel = queue.shift()!;
+    if (triedModels.has(targetModel)) continue;
+    triedModels.add(targetModel);
+
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${encodeURIComponent(
@@ -206,11 +257,21 @@ FORMATO JSON EXATO:
 
       if (!response.ok) {
         const errBody = await response.text().catch(() => "");
-        lastError = `Erro HTTP ${response.status} no modelo ${targetModel}${
-          response.status === 400 || response.status === 403
-            ? " (verifique se a chave Gemini API está correta e ativa)"
-            : ""
-        }. ${errBody.slice(0, 120)}`;
+        if (response.status === 401 || response.status === 403) {
+          throw new Error(
+            "Chave da API do Gemini inválida ou sem permissão (HTTP " +
+              response.status +
+              "). Confira sua chave em aistudio.google.com/apikey."
+          );
+        }
+        lastError = `Erro HTTP ${response.status} no modelo ${targetModel}. ${errBody.slice(0, 140)}`;
+        if (queue.length === 0 && !didDiscover) {
+          didDiscover = true;
+          const discovered = await discoverAvailableFlashModels();
+          for (const d of discovered) {
+            if (!triedModels.has(d)) queue.push(d);
+          }
+        }
         continue;
       }
 
@@ -283,7 +344,11 @@ FORMATO JSON EXATO:
 
       return { result, previewDataUrl, modelUsed: targetModel };
     } catch (err: any) {
-      lastError = err?.message || String(err);
+      const msg = err?.message || String(err);
+      if (msg.includes("Chave da API do Gemini inválida") || msg.includes("não identificou itens")) {
+        throw err;
+      }
+      lastError = msg;
     }
   }
 

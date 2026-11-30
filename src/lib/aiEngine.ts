@@ -873,14 +873,15 @@ REGRAS DE NEGÓCIO E DADOS ATUAIS:
 - Faturamento Total no Período: ${formatCurrency(analytics.kpis.faturamentoTotal)} (${analytics.kpis.totalGeladinhosVendidos} un.), Lucro Líquido: ${formatCurrency(analytics.dreConsolidada.lucro_liquido)}.
 - Se o catálogo ou faturamento estiverem zerados (empresa recém-criada), oriente ativamente os primeiros passos para cadastrar produtos, fichas técnicas, cotações e registrar as primeiras vendas no PDV.`;
 
-      const preferredModel = companyGemini.model || "gemini-2.5-flash";
+      const preferredModel = companyGemini.model || "gemini-3.6-flash";
       const modelsToTry = [
         preferredModel,
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
         "gemini-2.5-flash",
-        "gemini-2.0-flash",
-        "gemini-3-flash-preview",
-        "gemini-1.5-flash",
-      ].filter((v, i, a) => a.indexOf(v) === i);
+        "gemini-2.5-flash-lite",
+        "gemini-3.8-flash",
+      ].filter((v, i, a) => Boolean(v) && !v.includes("1.5") && !v.includes("2.0") && a.indexOf(v) === i);
 
       for (const model of modelsToTry) {
         try {

@@ -1,10 +1,9 @@
 {
-  "version": "3.8.1",
-  "build": 2026112902,
-  "releaseDate": "2026-11-29T20:20:00.000Z",
+  "version": "3.8.2",
+  "build": 2026112903,
+  "releaseDate": "2026-11-29T23:00:00.000Z",
   "features": [
-    "Leitura Automática Real de Cupons Fiscais por Foto via Google Gemini Vision IA (substituindo o OCR simulado anterior)",
-    "Compressão automática da imagem no celular para leitura rápida no 4G/Wi-Fi, extração de supermercado, data, itens, quantidades e preços pagos",
-    "Configuração segura da chave gratuita da API do Gemini direto na aba Foto do Cupom Fiscal (ou via Painel Master da empresa), sem expor chaves no código-fonte"
+    "Atualização dos modelos da API do Google Gemini para a geração atual (gemini-3.6-flash, gemini-3.5-flash-lite, gemini-2.5-flash, gemini-3.8-flash), eliminando erro HTTP 404 do descontinuado gemini-1.5-flash",
+    "Descoberta automática de modelos disponíveis na conta Gemini via /v1beta/models para nunca mais falhar por versão descontinuada"
   ]
 }

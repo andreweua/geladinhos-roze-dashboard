@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org/l
 
 ---
 
+## [3.8.2] - 2026-11-29
+
+### Corrigido (Modelos Atuais Gemini Vision & Auto-Descoberta)
+- **`src/services/receiptOcrService.ts`** e **`src/lib/aiEngine.ts`**:
+  - Removidos os modelos descontinuados `gemini-1.5-flash` e `gemini-2.0-flash` (que causavam erro HTTP 404).
+  - Atualizada a lista prioritária para os modelos ativos (`gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-3.8-flash`).
+  - Adicionada descoberta automática via `/v1beta/models` para detectar modelos compatíveis na conta caso o Google altere os IDs no futuro.
+- Versão `v3.8.2` (Build `2026112903`, Android `versionCode 72`).
+
+---
 ## [3.8.1] - 2026-11-29
 
 ### Adicionado (Leitura Real de Cupons Fiscais por Foto — Gemini Vision IA)
