@@ -100,6 +100,21 @@ export const InvoicePriceUpdaterModal: React.FC<InvoicePriceUpdaterModalProps> =
     return map;
   }, [catalog]);
 
+  const selectedOnlyItems = useMemo(
+    () => selectedItems.filter((item) => item.selected),
+    [selectedItems]
+  );
+
+  const selectedTotalValue = useMemo(
+    () =>
+      Number(
+        selectedOnlyItems
+          .reduce((acc, item) => acc + (Number(item.totalPrice) || 0), 0)
+          .toFixed(2)
+      ),
+    [selectedOnlyItems]
+  );
+
   if (!isOpen) return null;
 
   const handleProcessNfceKey = () => {
@@ -300,21 +315,6 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
       )
     );
   };
-
-  const selectedOnlyItems = useMemo(
-    () => selectedItems.filter((item) => item.selected),
-    [selectedItems]
-  );
-
-  const selectedTotalValue = useMemo(
-    () =>
-      Number(
-        selectedOnlyItems
-          .reduce((acc, item) => acc + (Number(item.totalPrice) || 0), 0)
-          .toFixed(2)
-      ),
-    [selectedOnlyItems]
-  );
 
   const handleApplyUpdates = async () => {
     const selectedOnly = selectedItems.filter((item) => item.selected);

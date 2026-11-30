@@ -1,10 +1,8 @@
 {
-  "version": "3.8.3",
-  "build": 2026112904,
-  "releaseDate": "2026-11-29T23:25:00.000Z",
+  "version": "3.8.4",
+  "build": 2026112905,
+  "releaseDate": "2026-11-29T23:32:00.000Z",
   "features": [
-    "Importador de Cupom Fiscal: valor total exibido e salvo na DFC agora soma apenas os itens marcados/selecionados (ignorando itens pessoais desmarcados da nota)",
-    "Corrigido bloqueio ao salvar itens em empresas novas sem catálogo pré-cadastrado: agora salva todos os itens marcados no histórico de compras (DFC) e cadastra automaticamente novos insumos no catálogo",
-    "Dois botões dedicados na aba Foto do Cupom Fiscal: Tirar Foto (Câmera) e Escolher da Galeria"
+    "Hotfix urgente: corrigida tela branca ao abrir o modal Importar Nota Fiscal (ordem dos hooks useMemo antes do retorno condicional)"
   ]
 }

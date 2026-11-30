@@ -7,6 +7,13 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org/l
 
 ---
 
+## [3.8.4] - 2026-11-29
+
+### Corrigido (Hotfix — Tela Branca no Importador de Nota Fiscal)
+- **`src/components/InvoicePriceUpdaterModal.tsx`**: movidos os hooks `useMemo` (`selectedOnlyItems` e `selectedTotalValue`) para antes do `if (!isOpen) return null;`, corrigindo a violação de *Rules of Hooks* que causava tela branca ao abrir o modal na v3.8.3.
+- Versão `v3.8.4` (Build `2026112905`, Android `versionCode 74`).
+
+---
 ## [3.8.3] - 2026-11-29
 
 ### Corrigido & Aprimorado (Importador de Cupom Fiscal por Foto)
