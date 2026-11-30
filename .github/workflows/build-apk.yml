@@ -56,8 +56,13 @@ jobs:
           npx cap copy android
 
       - name: Setup Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ ! -f android/release-key.jks ]; then
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/release-key.jks
+            echo "Keystore oficial restaurada a partir do secret KEYSTORE_BASE64."
+          elif [ ! -f android/release-key.jks ]; then
             keytool -genkeypair -v -keystore android/release-key.jks -alias pereiralabs -keyalg RSA -keysize 2048 -validity 10000 -storepass PereiraLabs2026 -keypass PereiraLabs2026 -dname "CN=PereiraLabs, OU=Mobile, O=PereiraLabs, L=Jau, ST=SP, C=BR"
           fi
 
