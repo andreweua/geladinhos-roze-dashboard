@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4A1525" />
+  <title>Estação da Rô — Geladinhos Gourmet 150ml | Cardápio Digital &amp; Pedidos</title>
+  <meta
+    name="description"
+    content="Estação da Rô - Jaú/SP — Geladinhos Gourmet artesanais de 150ml. Peça direto pelo WhatsApp com Pix QR Code do Banco Central, sem taxas de aplicativo!"
+  />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --wine-950: #2A0A14;
+      --wine-900: #4A1525;
+      --wine-800: #6B1F36;
+      --rose-600: #E11D48;
+      --gold-600: #D97706;
+      --gold-500: #F59E0B;
+      --gold-100: #FEF3C7;
+      --cream-50: #FFFBF5;
+      --cream-100: #FDF3E7;
+      --cream-200: #F5E6D3;
+      --ink-900: #231117;
+      --ink-600: #5E434C;
+      --emerald-600: #16A34A;
+      --emerald-700: #15803D;
+      --emerald-100: #DCFCE7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: var(--cream-50);
+      color: var(--ink-900);
+      line-height: 1.5;
+      padding-bottom: 96px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(42, 10, 20, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fff;
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .brand-thumb {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #F59E0B;
+      background: #FFFBF5;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+      flex-shrink: 0;
+    }
+    .brand-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+    .brand-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: 0.2px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #FDE68A;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(22, 163, 74, 0.2);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      color: #86EFAC;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.28);
+    }
+
+    /* HERO */
+    .hero {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.22), transparent 45%),
+        radial-gradient(circle at 10% 90%, rgba(225, 29, 72, 0.2), transparent 45%),
+        linear-gradient(155deg, var(--wine-950) 0%, var(--wine-900) 55%, #5C192E 100%);
+      color: #fff;
+      padding: 32px 0 40px;
+      border-bottom: 3px solid var(--gold-500);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (min-width: 860px) {
+      .hero { padding: 48px 0 52px; }
+      .hero-grid { grid-template-columns: 1.15fr 1fr; gap: 38px; }
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #FDE68A;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(29px, 5vw, 46px);
+      line-height: 1.12;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .hero h1 span { color: #FCD34D; }
+    .hero p {
+      font-size: 15px;
+      color: rgba(255, 251, 245, 0.88);
+      max-width: 560px;
+      margin-bottom: 22px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #231117;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+    }
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .btn-whatsapp {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(22, 163, 74, 0.32);
+    }
+    .btn-pix {
+      background: linear-gradient(135deg, #0D9488, #0F766E);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.28);
+    }
+
+    /* LOCOMOTIVE ARTWORK CARD */
+    .locomotive-card {
+      background: #FFFBF5;
+      border: 2.5px solid var(--gold-500);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+    }
+    .locomotive-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 250px;
+      object-fit: cover;
+      object-position: center;
+    }
+    .hero-highlights {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 12px;
+      background: var(--cream-100);
+    }
+    .hl-item {
+      background: #fff;
+      border: 1px solid var(--cream-200);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .hl-item strong {
+      display: block;
+      font-size: 13px;
+      color: var(--wine-900);
+    }
+    .hl-item span {
+      font-size: 11px;
+      color: var(--ink-600);
+    }
+
+    /* SECTIONS */
+    section { padding: 34px 0; }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--rose-600);
+      margin-bottom: 4px;
+    }
+    .section-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(24px, 3.5vw, 32px);
+      font-weight: 800;
+      color: var(--wine-900);
+      line-height: 1.15;
+    }
+
+    /* FILTER & SEARCH BAR */
+    .controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (min-width: 720px) {
+      .controls-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--cream-200);
+      background: #fff;
+      color: var(--ink-600);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--wine-900);
+      color: #FDE68A;
+      border-color: var(--wine-900);
+    }
+    .search-box {
+      width: 100%;
+      max-width: 300px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--cream-200);
+      background: #fff;
+      font-size: 15px;
+      color: var(--ink-900);
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--wine-800); }
+
+    /* MENU GRID */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) { .menu-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 980px) { .menu-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .product-card {
+      background: #fff;
+      border: 1px solid var(--cream-200);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(74, 21, 37, 0.05);
+    }
+    .flavor-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      flex-shrink: 0;
+    }
+    .product-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink-900);
+      line-height: 1.25;
+    }
+    .product-desc {
+      font-size: 13px;
+      color: var(--ink-600);
+      margin-top: 3px;
+    }
+    .badge-stock {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-top: 6px;
+    }
+    .badge-ok { background: var(--emerald-100); color: var(--emerald-700); }
+    .badge-order { background: var(--gold-100); color: #92400E; }
+
+    .product-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--cream-200);
+    }
+    .price {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--wine-900);
+    }
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: none;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qty-minus { background: #fff; color: var(--wine-900); }
+    .qty-plus { background: var(--wine-900); color: #FDE68A; }
+    .qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .btn-add-one {
+      background: var(--wine-900);
+      color: #FDE68A;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* PASSAPORTE & FESTAS */
+    .duo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 780px) { .duo-grid { grid-template-columns: 1fr 1fr; } }
+
+    .passport-box {
+      background: linear-gradient(135deg, #4A1525, #7F1D1D);
+      color: #fff;
+      border-radius: 22px;
+      padding: 24px;
+      border: 2px solid var(--gold-500);
+    }
+    .passport-stamps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .stamp {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px dashed rgba(253, 230, 138, 0.55);
+      border-radius: 12px;
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #FDE68A;
+    }
+    .stamp.prize {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #231117;
+      border-style: solid;
+    }
+
+    .events-box {
+      background: #fff;
+      border: 1px solid var(--cream-200);
+      border-radius: 22px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* STICKY CART BAR */
+    .cart-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(42, 10, 20, 0.97);
+      border-top: 2px solid var(--gold-500);
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      color: #fff;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.25);
+      display: none;
+    }
+    .cart-bar.visible { display: block; }
+    .cart-bar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cart-summary strong { display: block; font-size: 17px; color: #FCD34D; }
+    .cart-summary span { font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+
+    /* MODAL CHECKOUT */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      background: #fff;
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .modal-head {
+      background: var(--wine-900);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-head h3 { font-size: 16px; font-weight: 800; }
+    .modal-close {
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--wine-900);
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--cream-200);
+      background: var(--cream-50);
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--ink-900);
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mode-btn {
+      padding: 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--cream-200);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-600);
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      border-color: var(--wine-900);
+      background: var(--cream-100);
+      color: var(--wine-900);
+    }
+    .cart-items-box {
+      background: var(--cream-50);
+      border: 1px solid var(--cream-200);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--cream-200);
+    }
+    .cart-row:last-child { border-bottom: none; }
+
+    /* PIX BACEN BOX */
+    .pix-box {
+      border: 2px solid #0D9488;
+      background: #F0FDFA;
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .pix-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0F766E;
+    }
+    .pix-qr-wrap {
+      background: #fff;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid #CCFBF1;
+      display: inline-flex;
+    }
+    .pix-qr-wrap img {
+      width: 180px;
+      height: 180px;
+      display: block;
+    }
+    .pix-code {
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: #fff;
+      border: 1px solid #99F6E4;
+      border-radius: 10px;
+      padding: 8px;
+      color: #134E4A;
+      word-break: break-all;
+      max-height: 70px;
+      overflow-y: auto;
+      text-align: left;
+    }
+
+    /* BRANCH BAR & TRACKING */
+    .branch-bar {
+      background: #FFF7ED;
+      border-bottom: 1px solid var(--cream-200);
+      padding: 8px 0;
+    }
+    .branch-bar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .branch-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .branch-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--cream-200);
+      background: #fff;
+      color: var(--ink-600);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .branch-btn.active {
+      background: var(--wine-900);
+      color: #FDE68A;
+      border-color: var(--wine-900);
+    }
+    .track-view {
+      max-width: 620px;
+      margin: 28px auto;
+      background: #fff;
+      border: 2px solid var(--gold-500);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(74, 21, 37, 0.12);
+    }
+    .track-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .track-step {
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-600);
+    }
+    .track-step.done {
+      background: var(--emerald-100);
+      border-color: #4ADE80;
+      color: var(--emerald-700);
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--cream-200);
+      background: #fff;
+      padding: 28px 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-600);
+    }
+    .dev-credit {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--cream-200);
+      font-size: 12px;
+    }
+    .dev-credit strong { color: var(--wine-900); }
+  </style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#topo" class="brand">
+        <div class="brand-thumb">
+          <img src="./estacao-da-ro-header.jpg" alt="Locomotiva Estação da Rô" />
+        </div>
+        <div>
+          <div class="brand-title" id="brandName">Estação da Rô</div>
+          <div class="brand-sub" id="brandSub">Jaú - SP • Geladinhos Gourmet 150ml</div>
+        </div>
+      </a>
+      <div class="status-pill" id="syncBadge">
+        <span class="dot-live" id="statusDot"></span>
+        <span id="statusText">Aberto para Pedidos</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- SELETOR MULTI-FILIAL (MATRIZ JAÚ-SP / FILIAL TRÊS PONTAS-MG) -->
+  <div class="branch-bar" id="branchBar">
+    <div class="container branch-bar-inner">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-weight:800;color:var(--wine-900);">📍 Escolha a Unidade:</span>
+        <div class="branch-tabs" id="branchTabs"></div>
+      </div>
+      <span id="hoursLabel" style="font-weight:600;color:var(--ink-600);">Todos os dias • 13h às 21h</span>
+    </div>
+  </div>
+
+  <!-- TELA DE ACOMPANHAMENTO DE PEDIDO (?acompanhar=ID) -->
+  <div class="container" id="trackingContainer" style="display:none;"></div>
+
+  <!-- HERO -->
+  <section class="hero" id="topo">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-badge" id="heroCityBadge">🚂 Jaú - SP • Pedido Direto sem Taxa de App</div>
+        <h1>Sabor Artesanal em <span>Cada Parada</span></h1>
+        <p>
+          Geladinhos gourmet gigantes de <strong>150ml</strong>, ultra cremosos e preparados com ingredientes originais. Monte seu pedido abaixo, pague no <strong>Pix QR Code (Banco Central)</strong> ou na entrega e envie direto no WhatsApp!
+        </p>
+        <div class="hero-actions">
+          <a href="#cardapio" class="btn btn-gold">🍧 Ver Cardápio &amp; Pedir</a>
+          <a href="#festas" class="btn btn-outline-light">🎉 Festas &amp; Eventos</a>
+        </div>
+      </div>
+
+      <div class="locomotive-card">
+        <img src="./estacao-da-ro-header.jpg" alt="Estação da Rô — Locomotiva Histórica e Brasão de Jaú" />
+        <div class="hero-highlights">
+          <div class="hl-item">
+            <strong>150ml Reais</strong>
+            <span>Ultra cremosos e bem recheados</span>
+          </div>
+          <div class="hl-item">
+            <strong>Pix QR Code BACEN</strong>
+            <span>Copia e Cola automático no valor exato</span>
+          </div>
+          <div class="hl-item">
+            <strong>Passaporte Rô</strong>
+            <span>10 paradas = 1 cortesia</span>
+          </div>
+          <div class="hl-item">
+            <strong>Sem Taxas de App</strong>
+            <span>Retirada na Estação ou Delivery</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARDÁPIO INTERATIVO -->
+  <section id="cardapio">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Sincronizado com o PDV em Tempo Real</div>
+          <h2 class="section-title">Escolha seus Sabores</h2>
+        </div>
+        <span style="font-size:12px;color:var(--ink-600);" id="catalogStatusText">
+          Carregando cardápio atualizado...
+        </span>
+      </div>
+
+      <div class="controls-bar">
+        <div class="pills" id="categoryPills">
+          <button type="button" class="pill active" data-cat="todos">Todos os Sabores</button>
+          <button type="button" class="pill" data-cat="cremosos">Cremosos &amp; Recheados</button>
+          <button type="button" class="pill" data-cat="frutas">Frutas &amp; Geleias</button>
+          <button type="button" class="pill" data-cat="disponiveis">Pronta-Entrega</button>
+        </div>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-box"
+          placeholder="Buscar sabor (ex: Nutella, Pudim...)"
+        />
+      </div>
+
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+  </section>
+
+  <!-- PASSAPORTE FIDELIDADE + FESTAS -->
+  <section id="festas" style="padding-top: 8px;">
+    <div class="container duo-grid">
+      <div class="passport-box">
+        <div class="eyebrow" style="color:#FCD34D;">Clube de Fidelidade</div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:26px;margin-bottom:8px;">
+          Passaporte da Estrada Real
+        </h2>
+        <p style="font-size:14px;color:rgba(255,255,255,0.88);">
+          A cada pedido direto na <strong id="passportStoreName">Estação da Rô</strong>, você carimba uma parada no seu Passaporte Digital. Completou 10 paradas? O próximo geladinho é por nossa conta!
+        </p>
+        <div class="passport-stamps">
+          <div class="stamp">1ª</div>
+          <div class="stamp">2ª</div>
+          <div class="stamp">3ª</div>
+          <div class="stamp">4ª</div>
+          <div class="stamp">5ª</div>
+          <div class="stamp">6ª</div>
+          <div class="stamp">7ª</div>
+          <div class="stamp">8ª</div>
+          <div class="stamp">9ª</div>
+          <div class="stamp prize">🎁 10ª</div>
+        </div>
+        <p style="font-size:12px;color:#FDE68A;">
+          Peça pelo WhatsApp e acompanhe suas paradas direto no seu bilhete digital!
+        </p>
+      </div>
+
+      <div class="events-box">
+        <div>
+          <div class="eyebrow">Alto Padrão para Eventos</div>
+          <h2 class="section-title" style="margin-bottom:8px;">
+            Encomendas para Festas &amp; Eventos
+          </h2>
+          <p style="font-size:14px;color:var(--ink-600);margin-bottom:12px;">
+            Aniversários, chás de bebê, casamentos, confraternizações e eventos corporativos em Jaú e região. Montamos kits personalizados com caixa térmica e sabores sob encomenda!
+          </p>
+          <ul style="font-size:13px;color:var(--ink-600);padding-left:18px;display:grid;gap:6px;">
+            <li>Kits a partir de 25 unidades com preço especial de atacado</li>
+            <li>Adesivos personalizados com o tema da sua festa (sob consulta)</li>
+            <li>Entrega agendada no horário do evento</li>
+          </ul>
+        </div>
+        <a
+          id="btnOrcamentoFesta"
+          href="https://wa.me/5514998153792?text=Ol%C3%A1%20Esta%C3%A7%C3%A3o%20da%20R%C3%B4!%20Gostaria%20de%20um%20or%C3%A7amento%20de%20geladinhos%20gourmet%20para%20festa%2Fevento."
+          target="_blank"
+          rel="noreferrer"
+          class="btn btn-whatsapp"
+        >
+          💬 Pedir Orçamento para Festa no WhatsApp
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <p><strong id="footerCompany">Estação da Rô - Jaú_SP — Geladinhos Gourmet 150ml</strong></p>
+      <p style="margin-top:4px;"><span id="footerCity">Jaú - SP</span> • Pedidos e Informações: <strong id="footerPhone">(14) 99815-3792</strong></p>
+      <div class="dev-credit">
+        Desenvolvido por <strong>PereiraLabs - Divisão de Tecnologia e IA</strong> | <strong>Louzada &amp; Pereira - Soluções Digitais</strong>
+        <div style="margin-top:8px;">
+          <a href="./" style="color:var(--ink-600);text-decoration:none;font-size:11px;opacity:0.75;">
+            🔒 Área do Administrador / PDV
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- STICKY CART BAR -->
+  <div class="cart-bar" id="cartBar">
+    <div class="cart-bar-inner">
+      <div class="cart-summary">
+        <strong id="cartBarTotal">R$ 0,00</strong>
+        <span id="cartBarCount">0 itens selecionados</span>
+      </div>
+      <button type="button" class="btn btn-whatsapp" id="openCheckoutBtn">
+        Finalizar Pedido →
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL CHECKOUT + PIX BACEN -->
+  <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">🚂 Finalizar Pedido — Estação da Rô</h3>
+        <button type="button" class="modal-close" id="closeCheckoutBtn">✕</button>
+      </div>
+      <form class="modal-body" id="checkoutForm">
+        <div class="cart-items-box" id="checkoutSummary"></div>
+
+        <div class="field">
+          <label for="clientName">Seu Nome *</label>
+          <input type="text" id="clientName" required placeholder="Como podemos te chamar?" />
+        </div>
+
+        <div class="field">
+          <label for="clientPhone">Seu WhatsApp (para receber atualizações do pedido)</label>
+          <input type="tel" id="clientPhone" placeholder="(14) 99999-9999" />
+        </div>
+
+        <div class="field">
+          <label>Como prefere receber?</label>
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="retirada">🚂 Retirar na Estação</button>
+            <button type="button" class="mode-btn" data-mode="delivery">🛵 Delivery (Entrega)</button>
+          </div>
+        </div>
+
+        <div class="field" id="addressWrap" style="display:none;">
+          <label for="clientAddress">Endereço Completo + Bairro *</label>
+          <input type="text" id="clientAddress" placeholder="Rua, número, bairro e ponto de referência" />
+        </div>
+
+        <div class="field">
+          <label for="paymentMethod">Forma de Pagamento</label>
+          <select id="paymentMethod">
+            <option value="Pix">Pix (QR Code &amp; Copia e Cola — Banco Central)</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+          </select>
+        </div>
+
+        <!-- BLOCO PIX OFICIAL BACEN (EMVCo + CRC16) -->
+        <div class="pix-box" id="pixBox">
+          <div class="pix-title">⚡ Pix Oficial (Padrão Banco Central) — Valor Exato do Pedido</div>
+          <div class="pix-qr-wrap">
+            <img id="pixQrImg" alt="QR Code Pix Banco Central" />
+          </div>
+          <div style="font-size:11px;color:#0F766E;">
+            Chave Pix: <strong id="pixKeyLabel">+5514998153792</strong> • Valor: <strong id="pixAmountLabel">R$ 0,00</strong>
+          </div>
+          <div class="pix-code" id="pixCopyPasteText"></div>
+          <button type="button" class="btn btn-pix" id="copyPixBtn" style="width:100%;padding:10px 14px;font-size:13px;">
+            📋 Copiar Código Pix (Copia e Cola)
+          </button>
+        </div>
+
+        <div class="field">
+          <label for="orderNotes">Observações (opcional)</label>
+          <textarea id="orderNotes" rows="2" placeholder="Ex: Preciso de troco para R$ 50, entregar após 15h..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-whatsapp" style="width:100%;font-size:15px;">
+          📲 Enviar Pedido no WhatsApp
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://ssmuooziktbhndhqstnl.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_2piRGU4-f_xZj8_dq05Taw_wqBI3y1p";
+
+    // Mapa Multi-Tenant por domínio customizado (ex: www.estacaodaro.com.br -> emp-mx0tejej-ix70)
+    const DOMAIN_TENANT_MAP = {
+      "estacaodaro.com.br": "emp-mx0tejej-ix70",
+      "www.estacaodaro.com.br": "emp-mx0tejej-ix70"
+    };
+    const DEFAULT_TENANT_ID = "emp-mx0tejej-ix70"; // Estação da Rô - Jaú_SP
+
+    let storeInfo = {
+      id: DEFAULT_TENANT_ID,
+      nome: "Estação da Rô - Jaú_SP",
+      cidade: "JAÚ - SP",
+      whatsapp: "5514998153792",
+      chavePix: "+5514998153792",
+      vitrineAberta: true,
+      taxaEntrega: 0,
+      horarioFuncionamento: "Todos os dias • 13h às 21h"
+    };
+
+    let availableBranches = [];
+    let products = [];
+    let cart = {};
+    let activeCategory = "todos";
+    let searchTerm = "";
+    let deliveryMode = "retirada";
+    let currentPixPayload = "";
+
+    function brl(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function formatPhoneBr(digits) {
+      const d = String(digits || "").replace(/\D/g, "").replace(/^55/, "");
+      if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+      if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+      return digits || "(14) 99815-3792";
+    }
+
+    // =========================================================================
+    // GERADOR OFICIAL PIX BR CODE — PADRÃO BANCO CENTRAL (EMVCo + CRC16-CCITT)
+    // =========================================================================
+    function sanitizePixText(str, maxLen) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Za-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toUpperCase()
+        .slice(0, maxLen);
+    }
+
+    function emvField(id, value) {
+      const len = String(value.length).padStart(2, "0");
+      return `${id}${len}${value}`;
+    }
+
+    function crc16Ccitt(payload) {
+      let crc = 0xffff;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildBacenPixPayload({ pixKey, merchantName, merchantCity, amount, txId }) {
+      const key = String(pixKey || "").trim();
+      const name = sanitizePixText(merchantName || "ESTACAO DA RO", 25) || "ESTACAO DA RO";
+      const city = sanitizePixText(merchantCity || "JAU", 15) || "JAU";
+      const cleanTxId = String(txId || "ESTACAORO").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "ESTACAORO";
+
+      const gui = emvField("00", "br.gov.bcb.pix");
+      const keyField = emvField("01", key);
+      const merchantAccountInfo = emvField("26", `${gui}${keyField}`);
+
+      let payload =
+        emvField("00", "01") + // Payload Format Indicator
+        merchantAccountInfo +
+        emvField("52", "0000") + // MCC
+        emvField("53", "986");   // Moeda BRL
+
+      if (amount && Number(amount) > 0) {
+        payload += emvField("54", Number(amount).toFixed(2));
+      }
+
+      payload +=
+        emvField("58", "BR") +
+        emvField("59", name) +
+        emvField("60", city) +
+        emvField("62", emvField("05", cleanTxId)) +
+        "6304";
+
+      return payload + crc16Ccitt(payload);
+    }
+
+    function getOrderTotals() {
+      const entries = getCartEntries();
+      const subtotal = entries.reduce((a, e) => a + e.subtotal, 0);
+      const deliveryFee = deliveryMode === "delivery" ? Number(storeInfo.taxaEntrega || 0) : 0;
+      return { entries, subtotal, deliveryFee, total: subtotal + deliveryFee };
+    }
+
+    function updatePixPreview() {
+      const payment = document.getElementById("paymentMethod").value;
+      const pixBox = document.getElementById("pixBox");
+      const { total: totalVal } = getOrderTotals();
+
+      if (payment !== "Pix" || totalVal <= 0 || !storeInfo.chavePix) {
+        pixBox.style.display = "none";
+        currentPixPayload = "";
+        return;
+      }
+
+      const txId = `RO${String(Date.now()).slice(-6)}`;
+      currentPixPayload = buildBacenPixPayload({
+        pixKey: storeInfo.chavePix,
+        merchantName: storeInfo.nome,
+        merchantCity: storeInfo.cidade.split("-")[0].trim() || "JAU",
+        amount: totalVal,
+        txId
+      });
+
+      document.getElementById("pixKeyLabel").textContent = storeInfo.chavePix;
+      document.getElementById("pixAmountLabel").textContent = brl(totalVal);
+      document.getElementById("pixCopyPasteText").textContent = currentPixPayload;
+      document.getElementById("pixQrImg").src =
+        `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(currentPixPayload)}`;
+      pixBox.style.display = "flex";
+    }
+
+    function renderCheckoutSummary() {
+      const { entries, subtotal, deliveryFee, total } = getOrderTotals();
+      document.getElementById("checkoutSummary").innerHTML =
+        entries
+          .map(
+            (e) =>
+              `<div class="cart-row"><span><strong>${e.qty}x</strong> ${e.nome}</span><strong>${brl(e.subtotal)}</strong></div>`
+          )
+          .join("") +
+        (deliveryFee > 0
+          ? `<div class="cart-row" style="color:var(--ink-600);"><span>Taxa de entrega (${storeInfo.cidade})</span><strong>${brl(deliveryFee)}</strong></div>`
+          : "") +
+        `<div class="cart-row" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--cream-200);font-size:15px;">
+           <strong>TOTAL DO PEDIDO</strong><strong style="color:var(--wine-900);">${brl(total)}</strong>
+         </div>`;
+      updatePixPreview();
+    }
+
+    function getFlavorMeta(name) {
+      const n = String(name || "").toLowerCase();
+      if (n.includes("nutella") || n.includes("chocolate") || n.includes("brigadeiro") || n.includes("ovomaltine")) {
+        return { emoji: "🍫", cat: "cremosos", desc: "Base ultra cremosa de 150ml com recheio generoso de chocolate." };
+      }
+      if (n.includes("morango") || n.includes("maracuj") || n.includes("frutas") || n.includes("lim")) {
+        return { emoji: "🍓", cat: "frutas", desc: "Cremoso com geleia artesanal da fruta feita na hora." };
+      }
+      if (n.includes("pudim")) {
+        return { emoji: "🍮", cat: "cremosos", desc: "Sabor autêntico de pudim de leite condensado com calda." };
+      }
+      if (n.includes("paçoca") || n.includes("pacoca")) {
+        return { emoji: "🥜", cat: "cremosos", desc: "Cremoso com paçoca tradicional e pedacinhos crocantes." };
+      }
+      if (n.includes("beijinho") || n.includes("coco")) {
+        return { emoji: "🥥", cat: "cremosos", desc: "Leite de coco e coco ralado úmido na medida certa." };
+      }
+      return { emoji: "🍨", cat: "cremosos", desc: "Geladinho gourmet artesanal de 150ml super cremoso." };
+    }
+
+    async function sbFetch(path, options = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...options,
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function applyCompanyToUI(emp) {
+      storeInfo.id = emp.id;
+      storeInfo.nome = emp.nome || storeInfo.nome;
+      storeInfo.cidade = emp.cidade || storeInfo.cidade;
+      storeInfo.vitrineAberta = emp.vitrine_aberta !== false;
+      storeInfo.taxaEntrega = Number(emp.taxa_entrega) || 0;
+      storeInfo.horarioFuncionamento = emp.horario_funcionamento || "Todos os dias • 13h às 21h";
+
+      if (emp.whatsapp) {
+        const d = String(emp.whatsapp).replace(/\D/g, "");
+        if (d.length >= 10) storeInfo.whatsapp = d.startsWith("55") ? d : "55" + d;
+      }
+      if (emp.chave_pix) {
+        storeInfo.chavePix = String(emp.chave_pix).trim();
+      }
+
+      document.title = `${storeInfo.nome} — Cardápio Digital & Pedidos`;
+      document.getElementById("brandName").textContent = storeInfo.nome;
+      document.getElementById("brandSub").textContent = `${storeInfo.cidade} • Geladinhos Gourmet 150ml`;
+      document.getElementById("heroCityBadge").textContent = `🚂 ${storeInfo.cidade} • Pedido Direto sem Taxa de App`;
+      document.getElementById("passportStoreName").textContent = storeInfo.nome;
+      document.getElementById("footerCompany").textContent = `${storeInfo.nome} — Geladinhos Gourmet 150ml`;
+      document.getElementById("footerCity").textContent = storeInfo.cidade;
+      document.getElementById("footerPhone").textContent = formatPhoneBr(storeInfo.whatsapp);
+      document.getElementById("modalTitle").textContent = `🚂 Finalizar Pedido — ${storeInfo.nome}`;
+      document.getElementById("hoursLabel").textContent = storeInfo.horarioFuncionamento;
+
+      const statusTextEl = document.getElementById("statusText");
+      const statusDotEl = document.getElementById("statusDot");
+      if (storeInfo.vitrineAberta) {
+        statusTextEl.textContent = "Aberto para Pedidos";
+        statusDotEl.style.background = "#4ADE80";
+      } else {
+        statusTextEl.textContent = "Fechado Agora";
+        statusDotEl.style.background = "#F87171";
+      }
+
+      document.getElementById("btnOrcamentoFesta").href =
+        `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(
+          `Olá ${storeInfo.nome}! Gostaria de um orçamento de geladinhos gourmet para festa/evento.`
+        )}`;
+    }
+
+    function renderBranchTabs() {
+      const wrap = document.getElementById("branchTabs");
+      if (!availableBranches.length) {
+        wrap.innerHTML = `<button type="button" class="branch-btn active">🚂 ${storeInfo.cidade}</button>`;
+        return;
+      }
+      wrap.innerHTML = availableBranches
+        .map((b) => {
+          const isActive = b.id === storeInfo.id;
+          const label = b.cidade ? `${b.nome} (${b.cidade})` : b.nome;
+          return `<button type="button" class="branch-btn ${isActive ? "active" : ""}" onclick="selectBranch('${b.id}')">🚂 ${label}</button>`;
+        })
+        .join("");
+    }
+
+    window.selectBranch = async function (branchId) {
+      const found = availableBranches.find((b) => b.id === branchId);
+      if (!found) return;
+      cart = {};
+      updateCartBar();
+      applyCompanyToUI(found);
+      renderBranchTabs();
+      await loadProductsForCurrentStore();
+    };
+
+    async function loadProductsForCurrentStore() {
+      const statusText = document.getElementById("catalogStatusText");
+      statusText.textContent = `Carregando sabores de ${storeInfo.nome}...`;
+      const [prods, lotes] = await Promise.all([
+        sbFetch(
+          `produtos?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&ativo=eq.true&select=id,nome,preco_venda,ativo&order=nome.asc`
+        ),
+        sbFetch(
+          `estoque_lotes?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&select=produto_id,quantidade_disponivel`
+        ).catch(() => sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel"))
+      ]);
+
+      const stockMap = new Map();
+      if (Array.isArray(lotes)) {
+        lotes.forEach((l) => {
+          stockMap.set(
+            l.produto_id,
+            (stockMap.get(l.produto_id) || 0) + (Number(l.quantidade_disponivel) || 0)
+          );
+        });
+      }
+
+      if (Array.isArray(prods)) {
+        products = prods.map((p) => ({
+          id: p.id,
+          nome: p.nome,
+          preco_venda: Number(p.preco_venda) || 0,
+          estoque: stockMap.has(p.id) ? stockMap.get(p.id) : 0
+        }));
+        statusText.textContent =
+          products.length > 0
+            ? `${products.length} sabores sincronizados ao vivo (${storeInfo.nome})`
+            : `Nenhum produto ativo cadastrado em ${storeInfo.nome} ainda.`;
+      }
+      renderMenu();
+    }
+
+    async function renderOrderTracking(orderId) {
+      const container = document.getElementById("trackingContainer");
+      container.style.display = "block";
+      try {
+        const rows = await sbFetch(`pedidos_online?id=eq.${encodeURIComponent(orderId)}&select=*`);
+        if (!Array.isArray(rows) || rows.length === 0) {
+          container.innerHTML = `<div class="track-view"><h3>Pedido não encontrado</h3><p style="font-size:13px;color:var(--ink-600);margin-top:6px;">Verifique o link ou faça um novo pedido abaixo.</p></div>`;
+          return;
+        }
+        const o = rows[0];
+        const steps = ["recebido", "preparando", "saiu_entrega", "entregue"];
+        const idx = steps.indexOf(o.status);
+        const labels = {
+          recebido: "1. Recebido",
+          preparando: "2. No Freezer",
+          saiu_entrega: o.modalidade === "delivery" ? "3. Em Entrega" : "3. Pronto",
+          entregue: "4. Entregue"
+        };
+        container.innerHTML = `
+          <div class="track-view">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div class="eyebrow">Acompanhamento em Tempo Real</div>
+                <h2 class="section-title" style="font-size:22px;">Pedido ${o.codigo} — ${o.cliente_nome}</h2>
+              </div>
+              <strong style="font-size:18px;color:var(--wine-900);">${brl(o.total)}</strong>
+            </div>
+            ${
+              o.status === "cancelado"
+                ? `<div style="margin:16px 0;padding:12px;border-radius:12px;background:#FEE2E2;color:#991B1B;font-weight:800;font-size:13px;">❌ Este pedido foi cancelado.</div>`
+                : `<div class="track-steps">
+                     ${steps
+                       .map(
+                         (s, i) =>
+                           `<div class="track-step ${i <= idx ? "done" : ""}">${i <= idx ? "✅ " : ""}${labels[s]}</div>`
+                       )
+                       .join("")}
+                   </div>`
+            }
+            <p style="font-size:12px;color:var(--ink-600);">Atualiza automaticamente a cada 10 segundos. Modalidade: <strong>${o.modalidade === "delivery" ? "Delivery" : "Retirada na Estação"}</strong> • Pagamento: <strong>${o.forma_pagamento}</strong>.</p>
+          </div>
+        `;
+      } catch {
+        container.innerHTML = `<div class="track-view"><p style="font-size:13px;">Aguardando conexão para exibir o status do pedido...</p></div>`;
+      }
+    }
+
+    async function loadLiveCatalog() {
+      const statusText = document.getElementById("catalogStatusText");
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const trackOrderId = params.get("acompanhar");
+        if (trackOrderId) {
+          renderOrderTracking(trackOrderId);
+          setInterval(() => renderOrderTracking(trackOrderId), 10000);
+        }
+
+        const host = window.location.hostname.toLowerCase();
+        const paramEmpresa = params.get("empresa");
+
+        const allActive = await sbFetch(
+          "empresas?status_lifecycle=eq.ativa&select=id,nome,whatsapp,chave_pix,cidade,status_lifecycle,vitrine_aberta,taxa_entrega,horario_funcionamento,dominio_customizado"
+        ).catch(() =>
+          sbFetch("empresas?status_lifecycle=eq.ativa&select=id,nome,whatsapp,chave_pix,cidade,status_lifecycle")
+        );
+
+        const list = Array.isArray(allActive) ? allActive : [];
+        const estacaoBranches = list.filter((e) => /esta[cç][aã]o|r[oô]/i.test(e.nome || ""));
+        availableBranches = estacaoBranches.length > 0 ? estacaoBranches : list;
+
+        const targetEmpresaId =
+          paramEmpresa ||
+          (list.find((e) => e.dominio_customizado && e.dominio_customizado.toLowerCase() === host)?.id) ||
+          DOMAIN_TENANT_MAP[host] ||
+          DEFAULT_TENANT_ID;
+
+        const selected =
+          list.find((e) => e.id === targetEmpresaId) ||
+          availableBranches[0];
+
+        if (selected) {
+          applyCompanyToUI(selected);
+        }
+        renderBranchTabs();
+        await loadProductsForCurrentStore();
+      } catch (err) {
+        console.warn("Erro ao carregar cardápio:", err);
+        statusText.textContent = "Não foi possível conectar ao servidor agora. Tente atualizar.";
+        renderMenu();
+      }
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById("menuGrid");
+      const filtered = products.filter((p) => {
+        const meta = getFlavorMeta(p.nome);
+        const matchesCat =
+          activeCategory === "todos" ||
+          (activeCategory === "disponiveis" ? p.estoque > 0 : meta.cat === activeCategory);
+        const matchesSearch =
+          !searchTerm || p.nome.toLowerCase().includes(searchTerm.toLowerCase());
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;background:#fff;border-radius:16px;border:1px dashed var(--cream-200);color:var(--ink-600);">Nenhum sabor disponível com esse filtro no momento.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((p) => {
+          const meta = getFlavorMeta(p.nome);
+          const qty = cart[p.id] || 0;
+          const badge =
+            p.estoque > 0
+              ? `<span class="badge-stock badge-ok">● Pronta-entrega (${p.estoque} un.)</span>`
+              : `<span class="badge-stock badge-order">⏱ Sob encomenda / Consulte</span>`;
+
+          const actionHtml =
+            qty > 0
+              ? `<div class="qty-control">
+                   <button type="button" class="qty-btn qty-minus" onclick="changeQty('${p.id}', -1)">−</button>
+                   <span class="qty-val">${qty}</span>
+                   <button type="button" class="qty-btn qty-plus" onclick="changeQty('${p.id}', 1)">+</button>
+                 </div>`
+              : `<button type="button" class="btn-add-one" onclick="changeQty('${p.id}', 1)">+ Adicionar</button>`;
+
+          return `
+            <article class="product-card">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="flavor-avatar">${meta.emoji}</div>
+                <div>
+                  <div class="product-name">${p.nome}</div>
+                  <div class="product-desc">${meta.desc}</div>
+                  ${badge}
+                </div>
+              </div>
+              <div class="product-bottom">
+                <div class="price">${brl(p.preco_venda)}</div>
+                ${actionHtml}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    window.changeQty = function (id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      renderMenu();
+      updateCartBar();
+    };
+
+    function getCartEntries() {
+      return Object.entries(cart)
+        .map(([id, qty]) => {
+          const prod = products.find((p) => p.id === id);
+          if (!prod) return null;
+          return { ...prod, qty, subtotal: prod.preco_venda * qty };
+        })
+        .filter(Boolean);
+    }
+
+    function updateCartBar() {
+      const entries = getCartEntries();
+      const totalQty = entries.reduce((a, e) => a + e.qty, 0);
+      const totalVal = entries.reduce((a, e) => a + e.subtotal, 0);
+      const bar = document.getElementById("cartBar");
+
+      if (totalQty > 0) {
+        bar.classList.add("visible");
+        document.getElementById("cartBarTotal").textContent = brl(totalVal);
+        document.getElementById("cartBarCount").textContent = `${totalQty} ${totalQty === 1 ? "geladinho selecionado" : "geladinhos selecionados"}`;
+      } else {
+        bar.classList.remove("visible");
+      }
+    }
+
+    // Filters
+    document.getElementById("categoryPills").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll(".pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.cat;
+      renderMenu();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchTerm = e.target.value.trim();
+      renderMenu();
+    });
+
+    // Checkout Modal
+    const modal = document.getElementById("checkoutModal");
+    document.getElementById("openCheckoutBtn").addEventListener("click", () => {
+      renderCheckoutSummary();
+      modal.classList.add("open");
+    });
+
+    document.getElementById("closeCheckoutBtn").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    document.getElementById("paymentMethod").addEventListener("change", updatePixPreview);
+
+    document.getElementById("copyPixBtn").addEventListener("click", async () => {
+      if (!currentPixPayload) return;
+      try {
+        await navigator.clipboard.writeText(currentPixPayload);
+        const btn = document.getElementById("copyPixBtn");
+        btn.textContent = "✓ Código Pix Copiado! Cole no app do seu banco";
+        setTimeout(() => {
+          btn.textContent = "📋 Copiar Código Pix (Copia e Cola)";
+        }, 3000);
+      } catch {
+        window.prompt("Copie o código Pix abaixo:", currentPixPayload);
+      }
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        deliveryMode = btn.dataset.mode;
+        const addrWrap = document.getElementById("addressWrap");
+        const addrInput = document.getElementById("clientAddress");
+        addrWrap.style.display = deliveryMode === "delivery" ? "block" : "none";
+        addrInput.required = deliveryMode === "delivery";
+        renderCheckoutSummary();
+      });
+    });
+
+    document.getElementById("checkoutForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { entries, subtotal, deliveryFee, total: totalVal } = getOrderTotals();
+      if (entries.length === 0) return;
+
+      const name = document.getElementById("clientName").value.trim();
+      const phone = document.getElementById("clientPhone").value.trim();
+      const address = document.getElementById("clientAddress").value.trim();
+      const payment = document.getElementById("paymentMethod").value;
+      const notes = document.getElementById("orderNotes").value.trim();
+
+      const now = new Date();
+      const orderId = `web-${now.getTime()}-${Math.random().toString(36).slice(-4)}`;
+      const orderNum = `#${String(now.getTime()).slice(-5)}`;
+      const dateStr = now.toLocaleDateString("pt-BR");
+      const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const totalQty = entries.reduce((a, it) => a + it.qty, 0);
+
+      // Grava o pedido na fila online do Supabase (isolado por empresa_id da unidade ativa)
+      try {
+        await sbFetch("pedidos_online", {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            id: orderId,
+            codigo: orderNum,
+            empresa_id: storeInfo.id,
+            cliente_nome: name,
+            cliente_telefone: phone || null,
+            modalidade: deliveryMode,
+            endereco: deliveryMode === "delivery" ? address : null,
+            forma_pagamento: payment,
+            itens: entries.map((it) => ({
+              produto_id: it.id,
+              nome: it.nome,
+              quantidade: it.qty,
+              preco_unitario: it.preco_venda,
+              subtotal: it.subtotal
+            })),
+            subtotal,
+            taxa_entrega: deliveryFee,
+            total: totalVal,
+            observacoes: notes || null,
+            status: "recebido",
+            pix_copia_cola: payment === "Pix" ? currentPixPayload || null : null
+          })
+        });
+      } catch (err) {
+        console.warn("Pedido enviado ao WhatsApp (tabela pedidos_online pendente):", err);
+      }
+
+      const trackLink = `${window.location.origin}${window.location.pathname}?empresa=${encodeURIComponent(storeInfo.id)}&acompanhar=${encodeURIComponent(orderId)}`;
+
+      const lines = [
+        `🚂 *${storeInfo.nome.toUpperCase()}*`,
+        `📍 ${storeInfo.cidade} • Geladinhos Gourmet 150ml`,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `🧾 *CUPOM DE PEDIDO ${orderNum}*`,
+        `📅 Data: ${dateStr} às ${timeStr}`,
+        `👤 Cliente: *${name}*`,
+        phone ? `📱 WhatsApp: ${phone}` : null,
+        `📦 Modalidade: *${deliveryMode === "delivery" ? "🛵 DELIVERY (ENTREGA)" : "🚂 RETIRADA NA ESTAÇÃO"}*`,
+        deliveryMode === "delivery" ? `🏠 Endereço: ${address}` : null,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `🍧 *ITENS DO PEDIDO (${totalQty} un.):*`,
+        ...entries.map(
+          (it, idx) =>
+            `${idx + 1}. *${it.qty}x ${it.nome}*\n    (${brl(it.preco_venda)} un.)  ➜  *${brl(it.subtotal)}*`
+        ),
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        deliveryFee > 0 ? `🛵 *Taxa de Entrega:* ${brl(deliveryFee)}` : null,
+        `💰 *TOTAL A PAGAR: ${brl(totalVal)}*`,
+        `💳 *Pagamento:* ${payment}`,
+        payment === "Pix" ? `⚡ *Status Pix:* QR Code BACEN gerado (enviando comprovante)` : null,
+        notes ? `📝 *Observações:* ${notes}` : null,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `🔎 *Acompanhe seu pedido ao vivo:*`,
+        trackLink,
+        ``,
+        `🎫 _Pedido realizado pelo Cardápio Digital da ${storeInfo.nome}_`,
+        `_PereiraLabs • Soluções Digitais_`
+      ].filter((l) => l !== null);
+
+      const url = `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
+      window.open(url, "_blank");
+    });
+
+    loadLiveCatalog();
+  </script>
+</body>
+</html>

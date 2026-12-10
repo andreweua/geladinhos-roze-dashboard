@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org/l
 
 ---
 
+## [3.9.0] - 2026-12-10
+
+### Adicionado (Vitrine Multi-Filial, Pedidos Online Site -> PDV & Rastreamento ao Vivo)
+- **Módulo `Pedidos Online & Controle da Vitrine` (`src/services/onlineOrdersService.ts`, `src/components/OnlineOrdersSection.tsx`)**:
+  - Controle de **Vitrine Aberta/Fechada**, **Taxa de Entrega (R$)** e **Horário de Funcionamento** por unidade/empresa sincronizados na tabela `public.empresas`.
+  - Fila em tempo real (Supabase Realtime) dos pedidos recebidos pelo site (`public.pedidos_online`), com avanço de status com 1 toque, botão **Concluir & Lançar no PDV** (baixa estoque + entra na DRE/DFC) e aviso via WhatsApp com link de rastreamento.
+- **Vitrine Digital Multi-Filial (`public/estacao-da-ro.html`)**:
+  - Seletor automático de **Unidades / Filiais** (Matriz Jaú - SP e Filial Três Pontas - MG), alternando cardápio, estoque, taxa de entrega, WhatsApp e chave Pix BACEN por unidade.
+  - Pix oficial **Banco Central (EMVCo + CRC16-CCITT)** com QR Code e Copia e Cola, cupom organizado para WhatsApp e tela de **Acompanhamento de Pedido em Tempo Real (`?acompanhar=ID`)**.
+  - Migração SQL `supabase/migrations/20261210_pedidos_online_e_vitrine.sql`.
+- Versão `v3.9.0` (Build `2026121001`, Android `versionCode 75`).
+
+---
 ## [3.8.4] - 2026-11-29
 
 ### Corrigido (Hotfix — Tela Branca no Importador de Nota Fiscal)

@@ -660,6 +660,71 @@
       text-align: left;
     }
 
+    /* BRANCH BAR & TRACKING */
+    .branch-bar {
+      background: #FFF7ED;
+      border-bottom: 1px solid var(--cream-200);
+      padding: 8px 0;
+    }
+    .branch-bar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .branch-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .branch-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--cream-200);
+      background: #fff;
+      color: var(--ink-600);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .branch-btn.active {
+      background: var(--wine-900);
+      color: #FDE68A;
+      border-color: var(--wine-900);
+    }
+    .track-view {
+      max-width: 620px;
+      margin: 28px auto;
+      background: #fff;
+      border: 2px solid var(--gold-500);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(74, 21, 37, 0.12);
+    }
+    .track-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .track-step {
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-600);
+    }
+    .track-step.done {
+      background: var(--emerald-100);
+      border-color: #4ADE80;
+      color: var(--emerald-700);
+    }
+
     /* FOOTER */
     footer {
       border-top: 1px solid var(--cream-200);
@@ -692,11 +757,25 @@
         </div>
       </a>
       <div class="status-pill" id="syncBadge">
-        <span class="dot-live"></span>
-        <span>Cardápio ao Vivo</span>
+        <span class="dot-live" id="statusDot"></span>
+        <span id="statusText">Aberto para Pedidos</span>
       </div>
     </div>
   </header>
+
+  <!-- SELETOR MULTI-FILIAL (MATRIZ JAÚ-SP / FILIAL TRÊS PONTAS-MG) -->
+  <div class="branch-bar" id="branchBar">
+    <div class="container branch-bar-inner">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-weight:800;color:var(--wine-900);">📍 Escolha a Unidade:</span>
+        <div class="branch-tabs" id="branchTabs"></div>
+      </div>
+      <span id="hoursLabel" style="font-weight:600;color:var(--ink-600);">Todos os dias • 13h às 21h</span>
+    </div>
+  </div>
+
+  <!-- TELA DE ACOMPANHAMENTO DE PEDIDO (?acompanhar=ID) -->
+  <div class="container" id="trackingContainer" style="display:none;"></div>
 
   <!-- HERO -->
   <section class="hero" id="topo">
@@ -870,6 +949,11 @@
         </div>
 
         <div class="field">
+          <label for="clientPhone">Seu WhatsApp (para receber atualizações do pedido)</label>
+          <input type="tel" id="clientPhone" placeholder="(14) 99999-9999" />
+        </div>
+
+        <div class="field">
           <label>Como prefere receber?</label>
           <div class="mode-switch">
             <button type="button" class="mode-btn active" data-mode="retirada">🚂 Retirar na Estação</button>
@@ -935,9 +1019,13 @@
       nome: "Estação da Rô - Jaú_SP",
       cidade: "JAÚ - SP",
       whatsapp: "5514998153792",
-      chavePix: "+5514998153792"
+      chavePix: "+5514998153792",
+      vitrineAberta: true,
+      taxaEntrega: 0,
+      horarioFuncionamento: "Todos os dias • 13h às 21h"
     };
 
+    let availableBranches = [];
     let products = [];
     let cart = {};
     let activeCategory = "todos";
@@ -1016,11 +1104,17 @@
       return payload + crc16Ccitt(payload);
     }
 
+    function getOrderTotals() {
+      const entries = getCartEntries();
+      const subtotal = entries.reduce((a, e) => a + e.subtotal, 0);
+      const deliveryFee = deliveryMode === "delivery" ? Number(storeInfo.taxaEntrega || 0) : 0;
+      return { entries, subtotal, deliveryFee, total: subtotal + deliveryFee };
+    }
+
     function updatePixPreview() {
       const payment = document.getElementById("paymentMethod").value;
       const pixBox = document.getElementById("pixBox");
-      const entries = getCartEntries();
-      const totalVal = entries.reduce((a, e) => a + e.subtotal, 0);
+      const { total: totalVal } = getOrderTotals();
 
       if (payment !== "Pix" || totalVal <= 0 || !storeInfo.chavePix) {
         pixBox.style.display = "none";
@@ -1045,6 +1139,24 @@
       pixBox.style.display = "flex";
     }
 
+    function renderCheckoutSummary() {
+      const { entries, subtotal, deliveryFee, total } = getOrderTotals();
+      document.getElementById("checkoutSummary").innerHTML =
+        entries
+          .map(
+            (e) =>
+              `<div class="cart-row"><span><strong>${e.qty}x</strong> ${e.nome}</span><strong>${brl(e.subtotal)}</strong></div>`
+          )
+          .join("") +
+        (deliveryFee > 0
+          ? `<div class="cart-row" style="color:var(--ink-600);"><span>Taxa de entrega (${storeInfo.cidade})</span><strong>${brl(deliveryFee)}</strong></div>`
+          : "") +
+        `<div class="cart-row" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--cream-200);font-size:15px;">
+           <strong>TOTAL DO PEDIDO</strong><strong style="color:var(--wine-900);">${brl(total)}</strong>
+         </div>`;
+      updatePixPreview();
+    }
+
     function getFlavorMeta(name) {
       const n = String(name || "").toLowerCase();
       if (n.includes("nutella") || n.includes("chocolate") || n.includes("brigadeiro") || n.includes("ovomaltine")) {
@@ -1065,95 +1177,216 @@
       return { emoji: "🍨", cat: "cremosos", desc: "Geladinho gourmet artesanal de 150ml super cremoso." };
     }
 
-    async function sbFetch(path) {
+    async function sbFetch(path, options = {}) {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...options,
         headers: {
           apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
         }
       });
       if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function applyCompanyToUI(emp) {
+      storeInfo.id = emp.id;
+      storeInfo.nome = emp.nome || storeInfo.nome;
+      storeInfo.cidade = emp.cidade || storeInfo.cidade;
+      storeInfo.vitrineAberta = emp.vitrine_aberta !== false;
+      storeInfo.taxaEntrega = Number(emp.taxa_entrega) || 0;
+      storeInfo.horarioFuncionamento = emp.horario_funcionamento || "Todos os dias • 13h às 21h";
+
+      if (emp.whatsapp) {
+        const d = String(emp.whatsapp).replace(/\D/g, "");
+        if (d.length >= 10) storeInfo.whatsapp = d.startsWith("55") ? d : "55" + d;
+      }
+      if (emp.chave_pix) {
+        storeInfo.chavePix = String(emp.chave_pix).trim();
+      }
+
+      document.title = `${storeInfo.nome} — Cardápio Digital & Pedidos`;
+      document.getElementById("brandName").textContent = storeInfo.nome;
+      document.getElementById("brandSub").textContent = `${storeInfo.cidade} • Geladinhos Gourmet 150ml`;
+      document.getElementById("heroCityBadge").textContent = `🚂 ${storeInfo.cidade} • Pedido Direto sem Taxa de App`;
+      document.getElementById("passportStoreName").textContent = storeInfo.nome;
+      document.getElementById("footerCompany").textContent = `${storeInfo.nome} — Geladinhos Gourmet 150ml`;
+      document.getElementById("footerCity").textContent = storeInfo.cidade;
+      document.getElementById("footerPhone").textContent = formatPhoneBr(storeInfo.whatsapp);
+      document.getElementById("modalTitle").textContent = `🚂 Finalizar Pedido — ${storeInfo.nome}`;
+      document.getElementById("hoursLabel").textContent = storeInfo.horarioFuncionamento;
+
+      const statusTextEl = document.getElementById("statusText");
+      const statusDotEl = document.getElementById("statusDot");
+      if (storeInfo.vitrineAberta) {
+        statusTextEl.textContent = "Aberto para Pedidos";
+        statusDotEl.style.background = "#4ADE80";
+      } else {
+        statusTextEl.textContent = "Fechado Agora";
+        statusDotEl.style.background = "#F87171";
+      }
+
+      document.getElementById("btnOrcamentoFesta").href =
+        `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(
+          `Olá ${storeInfo.nome}! Gostaria de um orçamento de geladinhos gourmet para festa/evento.`
+        )}`;
+    }
+
+    function renderBranchTabs() {
+      const wrap = document.getElementById("branchTabs");
+      if (!availableBranches.length) {
+        wrap.innerHTML = `<button type="button" class="branch-btn active">🚂 ${storeInfo.cidade}</button>`;
+        return;
+      }
+      wrap.innerHTML = availableBranches
+        .map((b) => {
+          const isActive = b.id === storeInfo.id;
+          const label = b.cidade ? `${b.nome} (${b.cidade})` : b.nome;
+          return `<button type="button" class="branch-btn ${isActive ? "active" : ""}" onclick="selectBranch('${b.id}')">🚂 ${label}</button>`;
+        })
+        .join("");
+    }
+
+    window.selectBranch = async function (branchId) {
+      const found = availableBranches.find((b) => b.id === branchId);
+      if (!found) return;
+      cart = {};
+      updateCartBar();
+      applyCompanyToUI(found);
+      renderBranchTabs();
+      await loadProductsForCurrentStore();
+    };
+
+    async function loadProductsForCurrentStore() {
+      const statusText = document.getElementById("catalogStatusText");
+      statusText.textContent = `Carregando sabores de ${storeInfo.nome}...`;
+      const [prods, lotes] = await Promise.all([
+        sbFetch(
+          `produtos?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&ativo=eq.true&select=id,nome,preco_venda,ativo&order=nome.asc`
+        ),
+        sbFetch(
+          `estoque_lotes?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&select=produto_id,quantidade_disponivel`
+        ).catch(() => sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel"))
+      ]);
+
+      const stockMap = new Map();
+      if (Array.isArray(lotes)) {
+        lotes.forEach((l) => {
+          stockMap.set(
+            l.produto_id,
+            (stockMap.get(l.produto_id) || 0) + (Number(l.quantidade_disponivel) || 0)
+          );
+        });
+      }
+
+      if (Array.isArray(prods)) {
+        products = prods.map((p) => ({
+          id: p.id,
+          nome: p.nome,
+          preco_venda: Number(p.preco_venda) || 0,
+          estoque: stockMap.has(p.id) ? stockMap.get(p.id) : 0
+        }));
+        statusText.textContent =
+          products.length > 0
+            ? `${products.length} sabores sincronizados ao vivo (${storeInfo.nome})`
+            : `Nenhum produto ativo cadastrado em ${storeInfo.nome} ainda.`;
+      }
+      renderMenu();
+    }
+
+    async function renderOrderTracking(orderId) {
+      const container = document.getElementById("trackingContainer");
+      container.style.display = "block";
+      try {
+        const rows = await sbFetch(`pedidos_online?id=eq.${encodeURIComponent(orderId)}&select=*`);
+        if (!Array.isArray(rows) || rows.length === 0) {
+          container.innerHTML = `<div class="track-view"><h3>Pedido não encontrado</h3><p style="font-size:13px;color:var(--ink-600);margin-top:6px;">Verifique o link ou faça um novo pedido abaixo.</p></div>`;
+          return;
+        }
+        const o = rows[0];
+        const steps = ["recebido", "preparando", "saiu_entrega", "entregue"];
+        const idx = steps.indexOf(o.status);
+        const labels = {
+          recebido: "1. Recebido",
+          preparando: "2. No Freezer",
+          saiu_entrega: o.modalidade === "delivery" ? "3. Em Entrega" : "3. Pronto",
+          entregue: "4. Entregue"
+        };
+        container.innerHTML = `
+          <div class="track-view">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div class="eyebrow">Acompanhamento em Tempo Real</div>
+                <h2 class="section-title" style="font-size:22px;">Pedido ${o.codigo} — ${o.cliente_nome}</h2>
+              </div>
+              <strong style="font-size:18px;color:var(--wine-900);">${brl(o.total)}</strong>
+            </div>
+            ${
+              o.status === "cancelado"
+                ? `<div style="margin:16px 0;padding:12px;border-radius:12px;background:#FEE2E2;color:#991B1B;font-weight:800;font-size:13px;">❌ Este pedido foi cancelado.</div>`
+                : `<div class="track-steps">
+                     ${steps
+                       .map(
+                         (s, i) =>
+                           `<div class="track-step ${i <= idx ? "done" : ""}">${i <= idx ? "✅ " : ""}${labels[s]}</div>`
+                       )
+                       .join("")}
+                   </div>`
+            }
+            <p style="font-size:12px;color:var(--ink-600);">Atualiza automaticamente a cada 10 segundos. Modalidade: <strong>${o.modalidade === "delivery" ? "Delivery" : "Retirada na Estação"}</strong> • Pagamento: <strong>${o.forma_pagamento}</strong>.</p>
+          </div>
+        `;
+      } catch {
+        container.innerHTML = `<div class="track-view"><p style="font-size:13px;">Aguardando conexão para exibir o status do pedido...</p></div>`;
+      }
     }
 
     async function loadLiveCatalog() {
       const statusText = document.getElementById("catalogStatusText");
       try {
         const params = new URLSearchParams(window.location.search);
+        const trackOrderId = params.get("acompanhar");
+        if (trackOrderId) {
+          renderOrderTracking(trackOrderId);
+          setInterval(() => renderOrderTracking(trackOrderId), 10000);
+        }
+
         const host = window.location.hostname.toLowerCase();
+        const paramEmpresa = params.get("empresa");
+
+        const allActive = await sbFetch(
+          "empresas?status_lifecycle=eq.ativa&select=id,nome,whatsapp,chave_pix,cidade,status_lifecycle,vitrine_aberta,taxa_entrega,horario_funcionamento,dominio_customizado"
+        ).catch(() =>
+          sbFetch("empresas?status_lifecycle=eq.ativa&select=id,nome,whatsapp,chave_pix,cidade,status_lifecycle")
+        );
+
+        const list = Array.isArray(allActive) ? allActive : [];
+        const estacaoBranches = list.filter((e) => /esta[cç][aã]o|r[oô]/i.test(e.nome || ""));
+        availableBranches = estacaoBranches.length > 0 ? estacaoBranches : list;
+
         const targetEmpresaId =
-          params.get("empresa") ||
+          paramEmpresa ||
+          (list.find((e) => e.dominio_customizado && e.dominio_customizado.toLowerCase() === host)?.id) ||
           DOMAIN_TENANT_MAP[host] ||
           DEFAULT_TENANT_ID;
 
-        const empresas = await sbFetch(
-          `empresas?id=eq.${encodeURIComponent(targetEmpresaId)}&select=id,nome,whatsapp,chave_pix,cidade,status_lifecycle`
-        );
+        const selected =
+          list.find((e) => e.id === targetEmpresaId) ||
+          availableBranches[0];
 
-        if (Array.isArray(empresas) && empresas.length > 0) {
-          const emp = empresas[0];
-          storeInfo.id = emp.id;
-          storeInfo.nome = emp.nome || storeInfo.nome;
-          storeInfo.cidade = emp.cidade || storeInfo.cidade;
-          if (emp.whatsapp) {
-            const d = String(emp.whatsapp).replace(/\D/g, "");
-            if (d.length >= 10) storeInfo.whatsapp = d.startsWith("55") ? d : "55" + d;
-          }
-          if (emp.chave_pix) {
-            storeInfo.chavePix = String(emp.chave_pix).trim();
-          }
-
-          document.title = `${storeInfo.nome} — Cardápio Digital & Pedidos`;
-          document.getElementById("brandName").textContent = storeInfo.nome;
-          document.getElementById("brandSub").textContent = `${storeInfo.cidade} • Geladinhos Gourmet 150ml`;
-          document.getElementById("heroCityBadge").textContent = `🚂 ${storeInfo.cidade} • Pedido Direto sem Taxa de App`;
-          document.getElementById("passportStoreName").textContent = storeInfo.nome;
-          document.getElementById("footerCompany").textContent = `${storeInfo.nome} — Geladinhos Gourmet 150ml`;
-          document.getElementById("footerCity").textContent = storeInfo.cidade;
-          document.getElementById("footerPhone").textContent = formatPhoneBr(storeInfo.whatsapp);
-          document.getElementById("modalTitle").textContent = `🚂 Finalizar Pedido — ${storeInfo.nome}`;
-          document.getElementById("btnOrcamentoFesta").href =
-            `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(
-              `Olá ${storeInfo.nome}! Gostaria de um orçamento de geladinhos gourmet para festa/evento.`
-            )}`;
+        if (selected) {
+          applyCompanyToUI(selected);
         }
-
-        const [prods, lotes] = await Promise.all([
-          sbFetch(
-            `produtos?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&ativo=eq.true&select=id,nome,preco_venda,ativo&order=nome.asc`
-          ),
-          sbFetch(
-            `estoque_lotes?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&select=produto_id,quantidade_disponivel`
-          ).catch(() => sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel"))
-        ]);
-
-        const stockMap = new Map();
-        if (Array.isArray(lotes)) {
-          lotes.forEach((l) => {
-            stockMap.set(
-              l.produto_id,
-              (stockMap.get(l.produto_id) || 0) + (Number(l.quantidade_disponivel) || 0)
-            );
-          });
-        }
-
-        if (Array.isArray(prods)) {
-          products = prods.map((p) => ({
-            id: p.id,
-            nome: p.nome,
-            preco_venda: Number(p.preco_venda) || 0,
-            estoque: stockMap.has(p.id) ? stockMap.get(p.id) : 0
-          }));
-          statusText.textContent =
-            products.length > 0
-              ? `${products.length} sabores sincronizados ao vivo (${storeInfo.nome})`
-              : `Nenhum produto ativo cadastrado em ${storeInfo.nome} ainda.`;
-        }
+        renderBranchTabs();
+        await loadProductsForCurrentStore();
       } catch (err) {
         console.warn("Erro ao carregar cardápio:", err);
         statusText.textContent = "Não foi possível conectar ao servidor agora. Tente atualizar.";
+        renderMenu();
       }
-      renderMenu();
     }
 
     function renderMenu() {
@@ -1262,19 +1495,7 @@
     // Checkout Modal
     const modal = document.getElementById("checkoutModal");
     document.getElementById("openCheckoutBtn").addEventListener("click", () => {
-      const entries = getCartEntries();
-      const totalVal = entries.reduce((a, e) => a + e.subtotal, 0);
-      document.getElementById("checkoutSummary").innerHTML =
-        entries
-          .map(
-            (e) =>
-              `<div class="cart-row"><span><strong>${e.qty}x</strong> ${e.nome}</span><strong>${brl(e.subtotal)}</strong></div>`
-          )
-          .join("") +
-        `<div class="cart-row" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--cream-200);font-size:15px;">
-           <strong>TOTAL DO PEDIDO</strong><strong style="color:var(--wine-900);">${brl(totalVal)}</strong>
-         </div>`;
-      updatePixPreview();
+      renderCheckoutSummary();
       modal.classList.add("open");
     });
 
@@ -1307,25 +1528,62 @@
         const addrInput = document.getElementById("clientAddress");
         addrWrap.style.display = deliveryMode === "delivery" ? "block" : "none";
         addrInput.required = deliveryMode === "delivery";
+        renderCheckoutSummary();
       });
     });
 
-    document.getElementById("checkoutForm").addEventListener("submit", (e) => {
+    document.getElementById("checkoutForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const entries = getCartEntries();
+      const { entries, subtotal, deliveryFee, total: totalVal } = getOrderTotals();
       if (entries.length === 0) return;
 
       const name = document.getElementById("clientName").value.trim();
+      const phone = document.getElementById("clientPhone").value.trim();
       const address = document.getElementById("clientAddress").value.trim();
       const payment = document.getElementById("paymentMethod").value;
       const notes = document.getElementById("orderNotes").value.trim();
-      const totalVal = entries.reduce((a, item) => a + item.subtotal, 0);
 
       const now = new Date();
+      const orderId = `web-${now.getTime()}-${Math.random().toString(36).slice(-4)}`;
       const orderNum = `#${String(now.getTime()).slice(-5)}`;
       const dateStr = now.toLocaleDateString("pt-BR");
       const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
       const totalQty = entries.reduce((a, it) => a + it.qty, 0);
+
+      // Grava o pedido na fila online do Supabase (isolado por empresa_id da unidade ativa)
+      try {
+        await sbFetch("pedidos_online", {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            id: orderId,
+            codigo: orderNum,
+            empresa_id: storeInfo.id,
+            cliente_nome: name,
+            cliente_telefone: phone || null,
+            modalidade: deliveryMode,
+            endereco: deliveryMode === "delivery" ? address : null,
+            forma_pagamento: payment,
+            itens: entries.map((it) => ({
+              produto_id: it.id,
+              nome: it.nome,
+              quantidade: it.qty,
+              preco_unitario: it.preco_venda,
+              subtotal: it.subtotal
+            })),
+            subtotal,
+            taxa_entrega: deliveryFee,
+            total: totalVal,
+            observacoes: notes || null,
+            status: "recebido",
+            pix_copia_cola: payment === "Pix" ? currentPixPayload || null : null
+          })
+        });
+      } catch (err) {
+        console.warn("Pedido enviado ao WhatsApp (tabela pedidos_online pendente):", err);
+      }
+
+      const trackLink = `${window.location.origin}${window.location.pathname}?empresa=${encodeURIComponent(storeInfo.id)}&acompanhar=${encodeURIComponent(orderId)}`;
 
       const lines = [
         `🚂 *${storeInfo.nome.toUpperCase()}*`,
@@ -1334,6 +1592,7 @@
         `🧾 *CUPOM DE PEDIDO ${orderNum}*`,
         `📅 Data: ${dateStr} às ${timeStr}`,
         `👤 Cliente: *${name}*`,
+        phone ? `📱 WhatsApp: ${phone}` : null,
         `📦 Modalidade: *${deliveryMode === "delivery" ? "🛵 DELIVERY (ENTREGA)" : "🚂 RETIRADA NA ESTAÇÃO"}*`,
         deliveryMode === "delivery" ? `🏠 Endereço: ${address}` : null,
         `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
@@ -1343,11 +1602,15 @@
             `${idx + 1}. *${it.qty}x ${it.nome}*\n    (${brl(it.preco_venda)} un.)  ➜  *${brl(it.subtotal)}*`
         ),
         `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        deliveryFee > 0 ? `🛵 *Taxa de Entrega:* ${brl(deliveryFee)}` : null,
         `💰 *TOTAL A PAGAR: ${brl(totalVal)}*`,
         `💳 *Pagamento:* ${payment}`,
         payment === "Pix" ? `⚡ *Status Pix:* QR Code BACEN gerado (enviando comprovante)` : null,
         notes ? `📝 *Observações:* ${notes}` : null,
         `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `🔎 *Acompanhe seu pedido ao vivo:*`,
+        trackLink,
+        ``,
         `🎫 _Pedido realizado pelo Cardápio Digital da ${storeInfo.nome}_`,
         `_PereiraLabs • Soluções Digitais_`
       ].filter((l) => l !== null);

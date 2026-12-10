@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { UserRole } from "@/types/auth";
 
-export type NavTab = "inicio" | "fichas" | "cotacoes" | "gestao" | "financeiro" | "consultoria" | "clientes";
+export type NavTab = "inicio" | "fichas" | "cotacoes" | "gestao" | "financeiro" | "pedidos_online" | "consultoria" | "clientes";
 
 interface AppBottomNavProps {
   activeTab: NavTab;

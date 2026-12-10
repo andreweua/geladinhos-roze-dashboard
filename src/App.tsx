@@ -22,6 +22,7 @@ import {
   Train,
   ChevronRight,
   Wallet,
+  Globe,
 } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/brand.config";
 import { Header } from "@/components/Header";
@@ -36,6 +37,7 @@ import { AiIntelligenceSection } from "@/components/AiIntelligenceSection";
 import { LocalMarketAndInvoicesSection } from "@/components/LocalMarketAndInvoicesSection";
 import { StockAuditSection } from "@/components/StockAuditSection";
 import { FinanceSection } from "@/components/FinanceSection";
+import { OnlineOrdersSection } from "@/components/OnlineOrdersSection";
 import { InvoicePriceUpdaterModal } from "@/components/InvoicePriceUpdaterModal";
 import { PointOfSaleModal } from "@/components/PointOfSaleModal";
 import { QuickOperationsModal } from "@/components/QuickOperationsModal";
@@ -189,15 +191,15 @@ export function App() {
     getDateRangeForPreset("7dias")
   );
 
-  // Active App Section: "inicio" (default) | "fichas" | "cotacoes" | "gestao" | "financeiro" | "completo" | "consultoria" | "clientes"
+  // Active App Section: "inicio" (default) | "fichas" | "cotacoes" | "gestao" | "financeiro" | "pedidos_online" | "completo" | "consultoria" | "clientes"
   const [activeSection, setActiveSection] = useState<
-    "inicio" | "fichas" | "cotacoes" | "gestao" | "financeiro" | "completo" | "consultoria" | "clientes"
+    "inicio" | "fichas" | "cotacoes" | "gestao" | "financeiro" | "pedidos_online" | "completo" | "consultoria" | "clientes"
   >("inicio");
   const activeSectionRef = useRef(activeSection);
   activeSectionRef.current = activeSection;
 
-  // Sub-aba de Gestão & Inteligência ("ia" | "auditoria" | "financeiro")
-  const [gestaoSubTab, setGestaoSubTab] = useState<"ia" | "auditoria" | "financeiro">("ia");
+  // Sub-aba de Gestão & Inteligência ("ia" | "auditoria" | "financeiro" | "pedidos_online")
+  const [gestaoSubTab, setGestaoSubTab] = useState<"ia" | "auditoria" | "financeiro" | "pedidos_online">("ia");
   const [selectedProductId, setSelectedProductId] = useState<string>(() => {
     const initialSnap = getLocalSnapshot();
     return initialSnap.produtos[0]?.id || "prod-doce-de-leite";
@@ -906,6 +908,8 @@ export function App() {
                 ? "Fichas Técnicas & DRE por Produto"
                 : activeSection === "cotacoes"
                 ? "Cotações de Preços & Mercados Locais"
+                : activeSection === "pedidos_online"
+                ? "Pedidos Online & Controle da Vitrine"
                 : activeSection === "financeiro"
                 ? "Gestão Financeira — DRE Contábil & DFC"
                 : activeSection === "gestao"
@@ -929,6 +933,8 @@ export function App() {
                 ? "Custos dos ingredientes, margem iFood vs Balcão e engenharia de receitas"
                 : activeSection === "cotacoes"
                 ? "Pesquisa de preços com scanner GTIN, listas de compras e NF-e"
+                : activeSection === "pedidos_online"
+                ? "Pedidos Online & Controle da Vitrine"
                 : activeSection === "financeiro"
                 ? "Contas a pagar e receber, despesas fixas, DRE Completa e Fluxo de Caixa (DFC)"
                 : activeSection === "gestao"
@@ -1489,6 +1495,19 @@ export function App() {
                       <div className="inline-flex flex-wrap rounded-xl border border-border/80 bg-card p-1 shadow-sm gap-1">
                         <button
                           type="button"
+                          onClick={() => setGestaoSubTab("pedidos_online")}
+                          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
+                            gestaoSubTab === "pedidos_online"
+                              ? "bg-primary text-primary-foreground shadow-sm"
+                              : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          }`}
+                        >
+                          <Globe className="h-4 w-4 text-amber-500" />
+                          <span>Pedidos do Site</span>
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => setGestaoSubTab("financeiro")}
                           className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
                             gestaoSubTab === "financeiro"
@@ -1529,6 +1548,15 @@ export function App() {
                     </div>
                   )}
 
+                  {(activeSection === "completo" || gestaoSubTab === "pedidos_online") && (
+                    <OnlineOrdersSection
+                      key={`online-${activeCompany.id}`}
+                      empresaId={activeCompany.id}
+                      empresaNome={activeCompany.nome}
+                      onConvertOrderToSale={handleSubmitSale}
+                    />
+                  )}
+
                   {(activeSection === "completo" || gestaoSubTab === "financeiro") && (
                     <FinanceSection
                       key={`fin-${activeCompany.id}`}
@@ -1566,6 +1594,16 @@ export function App() {
                     />
                   )}
                 </div>
+              )}
+
+              {/* TELA DEDICADA: PEDIDOS ONLINE & VITRINE */}
+              {activeSection === "pedidos_online" && (
+                <OnlineOrdersSection
+                  key={`online-page-${activeCompany.id}`}
+                  empresaId={activeCompany.id}
+                  empresaNome={activeCompany.nome}
+                  onConvertOrderToSale={handleSubmitSale}
+                />
               )}
 
               {/* TELA DEDICADA: FINANCEIRO (DRE & DFC) */}

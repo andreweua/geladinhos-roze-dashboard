@@ -1,8 +1,10 @@
 {
-  "version": "3.8.4",
-  "build": 2026112905,
-  "releaseDate": "2026-11-29T23:32:00.000Z",
+  "version": "3.9.0",
+  "build": 2026121001,
+  "releaseDate": "2026-12-10T18:55:00.000Z",
   "features": [
-    "Hotfix urgente: corrigida tela branca ao abrir o modal Importar Nota Fiscal (ordem dos hooks useMemo antes do retorno condicional)"
+    "Novo módulo Pedidos Online & Controle da Vitrine integrado ao PDV: receba pedidos do site em tempo real, altere status (Recebido -> Separando -> Saiu p/ Entrega -> Entregue) e converta em venda no PDV/DRE com 1 clique",
+    "Vitrine Digital Multi-Filial (Matriz Jaú-SP + Filial Três Pontas-MG) pronta para domínio próprio www.estacaodaro.com.br via Cloudflare Pages",
+    "Acompanhamento de Pedido em Tempo Real para o cliente (?acompanhar=ID), taxa de entrega automática por unidade, Pix BACEN QR Code/Copia-e-Cola e cupom organizado para WhatsApp"
   ]
 }
