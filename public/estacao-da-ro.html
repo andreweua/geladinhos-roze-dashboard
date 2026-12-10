@@ -769,7 +769,7 @@
         </div>
         <a
           id="btnOrcamentoFesta"
-          href="https://wa.me/5514988183327?text=Ol%C3%A1%20Est%C3%A3%C3%A7%C3%A3o%20da%20R%C3%B4!%20Gostaria%20de%20um%20or%C3%A7amento%20de%20geladinhos%20gourmet%20para%20festa%2Fevento."
+          href="https://wa.me/5514998153792?text=Ol%C3%A1%20Esta%C3%A7%C3%A3o%20da%20R%C3%B4!%20Gostaria%20de%20um%20or%C3%A7amento%20de%20geladinhos%20gourmet%20para%20festa%2Fevento."
           target="_blank"
           rel="noreferrer"
           class="btn btn-whatsapp"
@@ -784,7 +784,7 @@
   <footer>
     <div class="container">
       <p><strong id="footerCompany">Estação da Rô — Geladinhos Gourmet 150ml</strong></p>
-      <p style="margin-top:4px;">Jaú - SP • Pedidos e Informações: <strong id="footerPhone">(14) 98818-3327</strong></p>
+      <p style="margin-top:4px;">Jaú - SP • Pedidos e Informações: <strong id="footerPhone">(14) 99815-3792</strong></p>
       <div class="dev-credit">
         Desenvolvido por <strong>PereiraLabs - Divisão de Tecnologia e IA</strong> | <strong>Louzada &amp; Pereira - Soluções Digitais</strong>
       </div>
@@ -857,7 +857,7 @@
   <script>
     const SUPABASE_URL = "https://ssmuooziktbhndhqstnl.supabase.co";
     const SUPABASE_KEY = "sb_publishable_2piRGU4-f_xZj8_dq05Taw_wqBI3y1p";
-    const DEFAULT_WHATSAPP = "5514988183327";
+    const DEFAULT_WHATSAPP = "5514998153792";
 
     const FALLBACK_PRODUCTS = [
       { id: "f-1", nome: "Doce de Leite (Itambé)", preco_venda: 6.5, estoque: 10 },
@@ -939,7 +939,7 @@
               document.getElementById("brandName").textContent = ativa.nome;
               document.getElementById("footerCompany").textContent = `${ativa.nome} — Geladinhos Gourmet 150ml`;
             }
-            if (ativa.telefone_whatsapp) {
+            if (ativa.telefone_whatsapp && paramEmpresa) {
               const digits = String(ativa.telefone_whatsapp).replace(/\D/g, "");
               if (digits.length >= 10) {
                 storeInfo.whatsapp = digits.startsWith("55") ? digits : "55" + digits;
