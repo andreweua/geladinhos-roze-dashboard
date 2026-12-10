@@ -832,6 +832,11 @@
       <p style="margin-top:4px;"><span id="footerCity">Jaú - SP</span> • Pedidos e Informações: <strong id="footerPhone">(14) 99815-3792</strong></p>
       <div class="dev-credit">
         Desenvolvido por <strong>PereiraLabs - Divisão de Tecnologia e IA</strong> | <strong>Louzada &amp; Pereira - Soluções Digitais</strong>
+        <div style="margin-top:8px;">
+          <a href="./" style="color:var(--ink-600);text-decoration:none;font-size:11px;opacity:0.75;">
+            🔒 Área do Administrador / PDV
+          </a>
+        </div>
       </div>
     </div>
   </footer>
@@ -1316,21 +1321,35 @@
       const notes = document.getElementById("orderNotes").value.trim();
       const totalVal = entries.reduce((a, item) => a + item.subtotal, 0);
 
+      const now = new Date();
+      const orderNum = `#${String(now.getTime()).slice(-5)}`;
+      const dateStr = now.toLocaleDateString("pt-BR");
+      const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const totalQty = entries.reduce((a, it) => a + it.qty, 0);
+
       const lines = [
-        `🚂🍧 *NOVO PEDIDO — ${storeInfo.nome.toUpperCase()}*`,
-        `👤 *Cliente:* ${name}`,
-        `📦 *Modalidade:* ${deliveryMode === "delivery" ? "🛵 Delivery" : "🚂 Retirada na Estação"}`,
-        deliveryMode === "delivery" ? `📍 *Endereço:* ${address}` : null,
-        `💳 *Pagamento:* ${payment}${payment === "Pix" ? " (QR Code BACEN gerado no cardápio)" : ""}`,
-        ``,
-        `*ITENS DO PEDIDO:*`,
-        ...entries.map((it) => `• ${it.qty}x ${it.nome} — ${brl(it.subtotal)}`),
-        ``,
-        `💰 *Total do Pedido:* ${brl(totalVal)}`,
-        notes ? `📝 *Obs:* ${notes}` : null,
-        payment === "Pix" ? `\n⚡ _Vou enviar o comprovante do Pix aqui em seguida!_` : null,
-        ``,
-        `_Enviado pelo Cardápio Digital da ${storeInfo.nome}_`
+        `🚂 *${storeInfo.nome.toUpperCase()}*`,
+        `📍 ${storeInfo.cidade} • Geladinhos Gourmet 150ml`,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `🧾 *CUPOM DE PEDIDO ${orderNum}*`,
+        `📅 Data: ${dateStr} às ${timeStr}`,
+        `👤 Cliente: *${name}*`,
+        `📦 Modalidade: *${deliveryMode === "delivery" ? "🛵 DELIVERY (ENTREGA)" : "🚂 RETIRADA NA ESTAÇÃO"}*`,
+        deliveryMode === "delivery" ? `🏠 Endereço: ${address}` : null,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `🍧 *ITENS DO PEDIDO (${totalQty} un.):*`,
+        ...entries.map(
+          (it, idx) =>
+            `${idx + 1}. *${it.qty}x ${it.nome}*\n    (${brl(it.preco_venda)} un.)  ➜  *${brl(it.subtotal)}*`
+        ),
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `💰 *TOTAL A PAGAR: ${brl(totalVal)}*`,
+        `💳 *Pagamento:* ${payment}`,
+        payment === "Pix" ? `⚡ *Status Pix:* QR Code BACEN gerado (enviando comprovante)` : null,
+        notes ? `📝 *Observações:* ${notes}` : null,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `🎫 _Pedido realizado pelo Cardápio Digital da ${storeInfo.nome}_`,
+        `_PereiraLabs • Soluções Digitais_`
       ].filter((l) => l !== null);
 
       const url = `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
