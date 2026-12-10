@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4A1525" />
+  <title>Estação da Rô — Geladinhos Gourmet 150ml | Cardápio Digital &amp; Pedidos</title>
+  <meta
+    name="description"
+    content="Estação da Rô — Geladinhos Gourmet artesanais de 150ml em Jaú-SP. Peça direto pelo WhatsApp sem taxa de entrega abusiva! Sabores recheados, combos família e encomendas para festas."
+  />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --wine-950: #2A0A14;
+      --wine-900: #4A1525;
+      --wine-800: #6B1F36;
+      --wine-700: #881337;
+      --rose-600: #E11D48;
+      --gold-600: #D97706;
+      --gold-500: #F59E0B;
+      --gold-100: #FEF3C7;
+      --cream-50: #FFFBF5;
+      --cream-100: #FDF3E7;
+      --cream-200: #F5E6D3;
+      --ink-900: #231117;
+      --ink-600: #5E434C;
+      --emerald-600: #16A34A;
+      --emerald-700: #15803D;
+      --emerald-100: #DCFCE7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: var(--cream-50);
+      color: var(--ink-900);
+      line-height: 1.5;
+      padding-bottom: 96px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(42, 10, 20, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+      color: #fff;
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #F59E0B, #B45309);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: 0.2px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #FDE68A;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(22, 163, 74, 0.2);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      color: #86EFAC;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.28);
+    }
+
+    /* HERO */
+    .hero {
+      background:
+        radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.22), transparent 45%),
+        radial-gradient(circle at 10% 90%, rgba(225, 29, 72, 0.2), transparent 45%),
+        linear-gradient(155deg, var(--wine-950) 0%, var(--wine-900) 55%, #5C192E 100%);
+      color: #fff;
+      padding: 36px 0 42px;
+      border-bottom: 3px solid var(--gold-500);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (min-width: 860px) {
+      .hero { padding: 54px 0 56px; }
+      .hero-grid { grid-template-columns: 1.25fr 0.95fr; gap: 40px; }
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #FDE68A;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.12;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .hero h1 span { color: #FCD34D; }
+    .hero p {
+      font-size: 15px;
+      color: rgba(255, 251, 245, 0.88);
+      max-width: 560px;
+      margin-bottom: 22px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #231117;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+    }
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .btn-whatsapp {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(22, 163, 74, 0.32);
+    }
+    .hero-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 22px;
+      padding: 20px;
+      backdrop-filter: blur(8px);
+    }
+    .hero-highlights {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .hl-item {
+      background: rgba(42, 10, 20, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .hl-item strong {
+      display: block;
+      font-size: 15px;
+      color: #FCD34D;
+      margin-bottom: 2px;
+    }
+    .hl-item span {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    /* SECTIONS */
+    section { padding: 34px 0; }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--rose-600);
+      margin-bottom: 4px;
+    }
+    .section-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(24px, 3.5vw, 32px);
+      font-weight: 800;
+      color: var(--wine-900);
+      line-height: 1.15;
+    }
+
+    /* FILTER & SEARCH BAR */
+    .controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (min-width: 720px) {
+      .controls-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--cream-200);
+      background: #fff;
+      color: var(--ink-600);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill.active {
+      background: var(--wine-900);
+      color: #FDE68A;
+      border-color: var(--wine-900);
+      box-shadow: 0 4px 12px rgba(74, 21, 37, 0.22);
+    }
+    .search-box {
+      width: 100%;
+      max-width: 300px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--cream-200);
+      background: #fff;
+      font-size: 15px;
+      color: var(--ink-900);
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--wine-800); }
+
+    /* MENU GRID */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) { .menu-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 980px) { .menu-grid { grid-template-columns: repeat(3, 1fr); } }
+
+    .product-card {
+      background: #fff;
+      border: 1px solid var(--cream-200);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(74, 21, 37, 0.05);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(74, 21, 37, 0.09);
+    }
+    .product-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .flavor-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      flex-shrink: 0;
+    }
+    .product-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink-900);
+      line-height: 1.25;
+    }
+    .product-desc {
+      font-size: 13px;
+      color: var(--ink-600);
+      margin-top: 3px;
+    }
+    .badge-stock {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-top: 6px;
+    }
+    .badge-ok { background: var(--emerald-100); color: var(--emerald-700); }
+    .badge-order { background: var(--gold-100); color: #92400E; }
+
+    .product-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--cream-200);
+    }
+    .price {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--wine-900);
+    }
+    .qty-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      border-radius: 12px;
+      padding: 4px;
+    }
+    .qty-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: none;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qty-minus { background: #fff; color: var(--wine-900); }
+    .qty-plus { background: var(--wine-900); color: #FDE68A; }
+    .qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .btn-add-one {
+      background: var(--wine-900);
+      color: #FDE68A;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* COMBOS & PROMO CARDS */
+    .duo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 780px) { .duo-grid { grid-template-columns: 1fr 1fr; } }
+
+    .passport-box {
+      background: linear-gradient(135deg, #4A1525, #7F1D1D);
+      color: #fff;
+      border-radius: 22px;
+      padding: 24px;
+      border: 2px solid var(--gold-500);
+      box-shadow: 0 12px 28px rgba(74, 21, 37, 0.2);
+    }
+    .passport-stamps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .stamp {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px dashed rgba(253, 230, 138, 0.55);
+      border-radius: 12px;
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #FDE68A;
+    }
+    .stamp.prize {
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #231117;
+      border-style: solid;
+    }
+
+    .events-box {
+      background: #fff;
+      border: 1px solid var(--cream-200);
+      border-radius: 22px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* STICKY CART BAR */
+    .cart-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(42, 10, 20, 0.97);
+      border-top: 2px solid var(--gold-500);
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      color: #fff;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.25);
+      display: none;
+    }
+    .cart-bar.visible { display: block; }
+    .cart-bar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cart-summary strong { display: block; font-size: 17px; color: #FCD34D; }
+    .cart-summary span { font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+
+    /* MODAL CHECKOUT */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      background: #fff;
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .modal-head {
+      background: var(--wine-900);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-head h3 { font-size: 17px; font-weight: 800; }
+    .modal-close {
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--wine-900);
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--cream-200);
+      background: var(--cream-50);
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--ink-900);
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mode-btn {
+      padding: 11px;
+      border-radius: 12px;
+      border: 1.5px solid var(--cream-200);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-600);
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      border-color: var(--wine-900);
+      background: var(--cream-100);
+      color: var(--wine-900);
+    }
+    .cart-items-box {
+      background: var(--cream-50);
+      border: 1px solid var(--cream-200);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--cream-200);
+    }
+    .cart-row:last-child { border-bottom: none; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--cream-200);
+      background: #fff;
+      padding: 28px 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-600);
+    }
+    .dev-credit {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--cream-200);
+      font-size: 12px;
+    }
+    .dev-credit strong { color: var(--wine-900); }
+  </style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#topo" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#231117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="6" width="14" height="10" rx="2"></rect>
+            <path d="M18 10h2a2 2 0 0 1 2 2v4h-4"></path>
+            <path d="M7 6V3h5v3"></path>
+            <circle cx="8" cy="18" r="2"></circle>
+            <circle cx="16" cy="18" r="2"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title" id="brandName">Estação da Rô</div>
+          <div class="brand-sub">Geladinhos Gourmet Artesanais • 150ml</div>
+        </div>
+      </a>
+      <div class="status-pill" id="syncBadge">
+        <span class="dot-live"></span>
+        <span>Cardápio ao Vivo</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" id="topo">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-badge">🚂 Jaú - SP • Pedido Direto sem Taxa de App</div>
+        <h1>Sabor Artesanal em <span>Cada Parada</span></h1>
+        <p>
+          Geladinhos gourmet gigantes de <strong>150ml</strong>, ultra cremosos e preparados com ingredientes originais (Leite Ninho, Nutella, Doce de Leite Itambé e frutas selecionadas). Monte seu pedido abaixo e envie direto no WhatsApp!
+        </p>
+        <div class="hero-actions">
+          <a href="#cardapio" class="btn btn-gold">🍧 Ver Cardápio &amp; Pedir</a>
+          <a href="#festas" class="btn btn-outline-light">🎉 Festas &amp; Eventos</a>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-highlights">
+          <div class="hl-item">
+            <strong>150ml Reais</strong>
+            <span>Ultra cremosos e bem recheados do início ao fim</span>
+          </div>
+          <div class="hl-item">
+            <strong>Preço Direto</strong>
+            <span>Mais barato que aplicativos de delivery</span>
+          </div>
+          <div class="hl-item">
+            <strong>Passaporte Rô</strong>
+            <span>Complete 10 paradas e ganhe 1 cortesia</span>
+          </div>
+          <div class="hl-item">
+            <strong>Pix &amp; Cartão</strong>
+            <span>Retirada na Estação ou Delivery rápido</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARDÁPIO INTERATIVO -->
+  <section id="cardapio">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Sincronizado com o Freezer em Tempo Real</div>
+          <h2 class="section-title">Escolha seus Sabores</h2>
+        </div>
+        <span style="font-size:12px;color:var(--ink-600);" id="catalogStatusText">
+          Carregando cardápio atualizado...
+        </span>
+      </div>
+
+      <div class="controls-bar">
+        <div class="pills" id="categoryPills">
+          <button type="button" class="pill active" data-cat="todos">Todos os Sabores</button>
+          <button type="button" class="pill" data-cat="cremosos">Cremosos &amp; Recheados</button>
+          <button type="button" class="pill" data-cat="frutas">Frutas &amp; Geleias</button>
+          <button type="button" class="pill" data-cat="disponiveis">Pronta-Entrega</button>
+        </div>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-box"
+          placeholder="Buscar sabor (ex: Nutella, Pudim...)"
+        />
+      </div>
+
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+  </section>
+
+  <!-- PASSAPORTE FIDELIDADE + FESTAS -->
+  <section id="festas" style="padding-top: 8px;">
+    <div class="container duo-grid">
+      <div class="passport-box">
+        <div class="eyebrow" style="color:#FCD34D;">Clube de Fidelidade</div>
+        <h2 style="font-family:'Playfair Display',serif;font-size:26px;margin-bottom:8px;">
+          Passaporte da Estrada Real
+        </h2>
+        <p style="font-size:14px;color:rgba(255,255,255,0.88);">
+          A cada pedido direto na <strong>Estação da Rô</strong>, você carimba uma parada no seu Passaporte Digital. Completou 10 paradas? O próximo geladinho é por nossa conta!
+        </p>
+        <div class="passport-stamps">
+          <div class="stamp">1ª</div>
+          <div class="stamp">2ª</div>
+          <div class="stamp">3ª</div>
+          <div class="stamp">4ª</div>
+          <div class="stamp">5ª</div>
+          <div class="stamp">6ª</div>
+          <div class="stamp">7ª</div>
+          <div class="stamp">8ª</div>
+          <div class="stamp">9ª</div>
+          <div class="stamp prize">🎁 10ª</div>
+        </div>
+        <p style="font-size:12px;color:#FDE68A;">
+          Peça pelo WhatsApp e acompanhe suas paradas direto no seu bilhete digital!
+        </p>
+      </div>
+
+      <div class="events-box">
+        <div>
+          <div class="eyebrow">Alto Padrão para Eventos</div>
+          <h2 class="section-title" style="margin-bottom:8px;">
+            Encomendas para Festas &amp; Eventos
+          </h2>
+          <p style="font-size:14px;color:var(--ink-600);margin-bottom:12px;">
+            Aniversários, chás de bebê, casamentos, confraternizações e eventos corporativos em Jaú e região. Montamos kits personalizados com caixa térmica e sabores sob encomenda!
+          </p>
+          <ul style="font-size:13px;color:var(--ink-600);padding-left:18px;display:grid;gap:6px;">
+            <li>Kits a partir de 25 unidades com preço especial de atacado</li>
+            <li>Adesivos personalizados com o tema da sua festa (sob consulta)</li>
+            <li>Entrega agendada no horário do evento</li>
+          </ul>
+        </div>
+        <a
+          id="btnOrcamentoFesta"
+          href="https://wa.me/5514988183327?text=Ol%C3%A1%20Est%C3%A3%C3%A7%C3%A3o%20da%20R%C3%B4!%20Gostaria%20de%20um%20or%C3%A7amento%20de%20geladinhos%20gourmet%20para%20festa%2Fevento."
+          target="_blank"
+          rel="noreferrer"
+          class="btn btn-whatsapp"
+        >
+          💬 Pedir Orçamento para Festa no WhatsApp
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <p><strong id="footerCompany">Estação da Rô — Geladinhos Gourmet 150ml</strong></p>
+      <p style="margin-top:4px;">Jaú - SP • Pedidos e Informações: <strong id="footerPhone">(14) 98818-3327</strong></p>
+      <div class="dev-credit">
+        Desenvolvido por <strong>PereiraLabs - Divisão de Tecnologia e IA</strong> | <strong>Louzada &amp; Pereira - Soluções Digitais</strong>
+      </div>
+    </div>
+  </footer>
+
+  <!-- STICKY CART BAR -->
+  <div class="cart-bar" id="cartBar">
+    <div class="cart-bar-inner">
+      <div class="cart-summary">
+        <strong id="cartBarTotal">R$ 0,00</strong>
+        <span id="cartBarCount">0 itens selecionados</span>
+      </div>
+      <button type="button" class="btn btn-whatsapp" id="openCheckoutBtn">
+        Finalizar no WhatsApp →
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL CHECKOUT WHATSAPP -->
+  <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>🚂 Finalizar Pedido — Estação da Rô</h3>
+        <button type="button" class="modal-close" id="closeCheckoutBtn">✕</button>
+      </div>
+      <form class="modal-body" id="checkoutForm">
+        <div class="cart-items-box" id="checkoutSummary"></div>
+
+        <div class="field">
+          <label for="clientName">Seu Nome *</label>
+          <input type="text" id="clientName" required placeholder="Como podemos te chamar?" />
+        </div>
+
+        <div class="field">
+          <label>Como prefere receber?</label>
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="retirada">🚂 Retirar na Estação</button>
+            <button type="button" class="mode-btn" data-mode="delivery">🛵 Delivery (Entrega)</button>
+          </div>
+        </div>
+
+        <div class="field" id="addressWrap" style="display:none;">
+          <label for="clientAddress">Endereço Completo + Bairro *</label>
+          <input type="text" id="clientAddress" placeholder="Rua, número, bairro e ponto de referência" />
+        </div>
+
+        <div class="field">
+          <label for="paymentMethod">Forma de Pagamento</label>
+          <select id="paymentMethod">
+            <option value="Pix">Pix (Chave enviada no WhatsApp)</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="orderNotes">Observações (opcional)</label>
+          <textarea id="orderNotes" rows="2" placeholder="Ex: Preciso de troco para R$ 50, entregar após 15h..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-whatsapp" style="width:100%;font-size:15px;">
+          📲 Enviar Pedido Agora no WhatsApp
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://ssmuooziktbhndhqstnl.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_2piRGU4-f_xZj8_dq05Taw_wqBI3y1p";
+    const DEFAULT_WHATSAPP = "5514988183327";
+
+    const FALLBACK_PRODUCTS = [
+      { id: "f-1", nome: "Doce de Leite (Itambé)", preco_venda: 6.5, estoque: 10 },
+      { id: "f-2", nome: "Ninho com Nutella", preco_venda: 7.0, estoque: 10 },
+      { id: "f-3", nome: "Ninho com Brigadeiro 50%", preco_venda: 7.9, estoque: 10 },
+      { id: "f-4", nome: "Mousse de Maracujá c/ Geleia", preco_venda: 7.5, estoque: 10 },
+      { id: "f-5", nome: "Delícia de Ovomaltine", preco_venda: 6.0, estoque: 10 },
+      { id: "f-6", nome: "Romeu e Julieta", preco_venda: 7.9, estoque: 10 },
+      { id: "f-7", nome: "Cheesecake Frutas Vermelhas", preco_venda: 9.9, estoque: 10 },
+      { id: "f-8", nome: "Ninho c/ Geleia de Morango", preco_venda: 7.5, estoque: 10 },
+      { id: "f-9", nome: "Pudim", preco_venda: 7.0, estoque: 10 },
+      { id: "f-10", nome: "Beijinho", preco_venda: 6.5, estoque: 10 },
+      { id: "f-11", nome: "Paçoca", preco_venda: 6.5, estoque: 10 }
+    ];
+
+    let storeInfo = {
+      nome: "Estação da Rô",
+      whatsapp: DEFAULT_WHATSAPP
+    };
+    let products = [];
+    let cart = {};
+    let activeCategory = "todos";
+    let searchTerm = "";
+    let deliveryMode = "retirada";
+
+    function brl(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function getFlavorMeta(name) {
+      const n = String(name || "").toLowerCase();
+      if (n.includes("nutella") || n.includes("chocolate") || n.includes("brigadeiro") || n.includes("ovomaltine")) {
+        return { emoji: "🍫", cat: "cremosos", desc: "Base ultra cremosa de 150ml com recheio generoso de chocolate." };
+      }
+      if (n.includes("morango") || n.includes("maracuj") || n.includes("frutas") || n.includes("lim")) {
+        return { emoji: "🍓", cat: "frutas", desc: "Cremoso com geleia artesanal da fruta feita na hora." };
+      }
+      if (n.includes("pudim")) {
+        return { emoji: "🍮", cat: "cremosos", desc: "Sabor autêntico de pudim de leite condensado com calda." };
+      }
+      if (n.includes("paçoca") || n.includes("pacoca")) {
+        return { emoji: "🥜", cat: "cremosos", desc: "Cremoso com paçoca tradicional e pedacinhos crocantes." };
+      }
+      if (n.includes("beijinho") || n.includes("coco")) {
+        return { emoji: "🥥", cat: "cremosos", desc: "Leite de coco e coco ralado úmido na medida certa." };
+      }
+      return { emoji: "🍨", cat: "cremosos", desc: "Geladinho gourmet artesanal de 150ml super cremoso." };
+    }
+
+    async function sbFetch(path) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        }
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }
+
+    async function loadLiveCatalog() {
+      const statusText = document.getElementById("catalogStatusText");
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramEmpresa = params.get("empresa");
+
+        let empresaId = paramEmpresa || "";
+        const empresas = await sbFetch("empresas?select=id,nome,telefone_whatsapp,status_lifecycle");
+        if (Array.isArray(empresas) && empresas.length > 0) {
+          const ativa =
+            (empresaId && empresas.find((e) => e.id === empresaId)) ||
+            empresas.find((e) => e.status_lifecycle !== "excluida" && /esta[cç][aã]o|roze|r[oô]/i.test(e.nome || "")) ||
+            empresas.find((e) => e.status_lifecycle !== "excluida");
+
+          if (ativa) {
+            empresaId = ativa.id;
+            if (ativa.nome) {
+              storeInfo.nome = ativa.nome;
+              document.getElementById("brandName").textContent = ativa.nome;
+              document.getElementById("footerCompany").textContent = `${ativa.nome} — Geladinhos Gourmet 150ml`;
+            }
+            if (ativa.telefone_whatsapp) {
+              const digits = String(ativa.telefone_whatsapp).replace(/\D/g, "");
+              if (digits.length >= 10) {
+                storeInfo.whatsapp = digits.startsWith("55") ? digits : "55" + digits;
+              }
+            }
+          }
+        }
+
+        const prodFilter = empresaId
+          ? `produtos?select=id,nome,preco_venda,ativo,empresa_id&ativo=eq.true&empresa_id=eq.${encodeURIComponent(empresaId)}&order=nome.asc`
+          : `produtos?select=id,nome,preco_venda,ativo,empresa_id&ativo=eq.true&order=nome.asc`;
+
+        const [prods, lotes] = await Promise.all([
+          sbFetch(prodFilter),
+          sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel")
+        ]);
+
+        const stockMap = new Map();
+        if (Array.isArray(lotes)) {
+          lotes.forEach((l) => {
+            stockMap.set(l.produto_id, (stockMap.get(l.produto_id) || 0) + (Number(l.quantidade_disponivel) || 0));
+          });
+        }
+
+        if (Array.isArray(prods) && prods.length > 0) {
+          products = prods.map((p) => ({
+            id: p.id,
+            nome: p.nome,
+            preco_venda: Number(p.preco_venda) || 7.0,
+            estoque: stockMap.has(p.id) ? stockMap.get(p.id) : 0
+          }));
+          statusText.textContent = `${products.length} sabores sincronizados ao vivo com o PDV`;
+        } else {
+          products = FALLBACK_PRODUCTS;
+          statusText.textContent = `${products.length} sabores do cardápio oficial`;
+        }
+      } catch (err) {
+        products = FALLBACK_PRODUCTS;
+        statusText.textContent = `${products.length} sabores do cardápio oficial`;
+      }
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById("menuGrid");
+      const filtered = products.filter((p) => {
+        const meta = getFlavorMeta(p.nome);
+        const matchesCat =
+          activeCategory === "todos" ||
+          (activeCategory === "disponiveis" ? p.estoque > 0 : meta.cat === activeCategory);
+        const matchesSearch =
+          !searchTerm || p.nome.toLowerCase().includes(searchTerm.toLowerCase());
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;background:#fff;border-radius:16px;border:1px dashed var(--cream-200);color:var(--ink-600);">Nenhum sabor encontrado com esse filtro.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((p) => {
+          const meta = getFlavorMeta(p.nome);
+          const qty = cart[p.id] || 0;
+          const badge =
+            p.estoque > 0
+              ? `<span class="badge-stock badge-ok">● Pronta-entrega (${p.estoque} un.)</span>`
+              : `<span class="badge-stock badge-order">⏱ Sob encomenda / Consulte</span>`;
+
+          const actionHtml =
+            qty > 0
+              ? `<div class="qty-control">
+                   <button type="button" class="qty-btn qty-minus" onclick="changeQty('${p.id}', -1)">−</button>
+                   <span class="qty-val">${qty}</span>
+                   <button type="button" class="qty-btn qty-plus" onclick="changeQty('${p.id}', 1)">+</button>
+                 </div>`
+              : `<button type="button" class="btn-add-one" onclick="changeQty('${p.id}', 1)">+ Adicionar</button>`;
+
+          return `
+            <article class="product-card">
+              <div class="product-top">
+                <div style="display:flex;gap:12px;align-items:flex-start;">
+                  <div class="flavor-avatar">${meta.emoji}</div>
+                  <div>
+                    <div class="product-name">${p.nome}</div>
+                    <div class="product-desc">${meta.desc}</div>
+                    ${badge}
+                  </div>
+                </div>
+              </div>
+              <div class="product-bottom">
+                <div class="price">${brl(p.preco_venda)}</div>
+                ${actionHtml}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    window.changeQty = function (id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      renderMenu();
+      updateCartBar();
+    };
+
+    function getCartEntries() {
+      return Object.entries(cart)
+        .map(([id, qty]) => {
+          const prod = products.find((p) => p.id === id);
+          if (!prod) return null;
+          return { ...prod, qty, subtotal: prod.preco_venda * qty };
+        })
+        .filter(Boolean);
+    }
+
+    function updateCartBar() {
+      const entries = getCartEntries();
+      const totalQty = entries.reduce((a, e) => a + e.qty, 0);
+      const totalVal = entries.reduce((a, e) => a + e.subtotal, 0);
+      const bar = document.getElementById("cartBar");
+
+      if (totalQty > 0) {
+        bar.classList.add("visible");
+        document.getElementById("cartBarTotal").textContent = brl(totalVal);
+        document.getElementById("cartBarCount").textContent = `${totalQty} ${totalQty === 1 ? "geladinho selecionado" : "geladinhos selecionados"}`;
+      } else {
+        bar.classList.remove("visible");
+      }
+    }
+
+    // Filters
+    document.getElementById("categoryPills").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll(".pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.cat;
+      renderMenu();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchTerm = e.target.value.trim();
+      renderMenu();
+    });
+
+    // Checkout Modal
+    const modal = document.getElementById("checkoutModal");
+    document.getElementById("openCheckoutBtn").addEventListener("click", () => {
+      const entries = getCartEntries();
+      const totalVal = entries.reduce((a, e) => a + e.subtotal, 0);
+      document.getElementById("checkoutSummary").innerHTML =
+        entries
+          .map(
+            (e) =>
+              `<div class="cart-row"><span><strong>${e.qty}x</strong> ${e.nome}</span><strong>${brl(e.subtotal)}</strong></div>`
+          )
+          .join("") +
+        `<div class="cart-row" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--cream-200);font-size:15px;">
+           <strong>TOTAL DO PEDIDO</strong><strong style="color:var(--wine-900);">${brl(totalVal)}</strong>
+         </div>`;
+      modal.classList.add("open");
+    });
+
+    document.getElementById("closeCheckoutBtn").addEventListener("click", () => {
+      modal.classList.remove("open");
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        deliveryMode = btn.dataset.mode;
+        const addrWrap = document.getElementById("addressWrap");
+        const addrInput = document.getElementById("clientAddress");
+        addrWrap.style.display = deliveryMode === "delivery" ? "block" : "none";
+        addrInput.required = deliveryMode === "delivery";
+      });
+    });
+
+    document.getElementById("checkoutForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entries = getCartEntries();
+      if (entries.length === 0) return;
+
+      const name = document.getElementById("clientName").value.trim();
+      const address = document.getElementById("clientAddress").value.trim();
+      const payment = document.getElementById("paymentMethod").value;
+      const notes = document.getElementById("orderNotes").value.trim();
+      const totalVal = entries.reduce((a, item) => a + item.subtotal, 0);
+
+      const lines = [
+        `🚂🍧 *NOVO PEDIDO — ${storeInfo.nome.toUpperCase()}*`,
+        `👤 *Cliente:* ${name}`,
+        `📦 *Modalidade:* ${deliveryMode === "delivery" ? "🛵 Delivery" : "🚂 Retirada na Estação"}`,
+        deliveryMode === "delivery" ? `📍 *Endereço:* ${address}` : null,
+        `💳 *Pagamento:* ${payment}`,
+        ``,
+        `*ITENS DO PEDIDO:*`,
+        ...entries.map((it) => `• ${it.qty}x ${it.nome} — ${brl(it.subtotal)}`),
+        ``,
+        `💰 *Total Estimado:* ${brl(totalVal)}`,
+        notes ? `📝 *Obs:* ${notes}` : null,
+        ``,
+        `_Enviado pelo Cardápio Digital da ${storeInfo.nome}_`
+      ].filter((l) => l !== null);
+
+      const url = `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
+      window.open(url, "_blank");
+    });
+
+    loadLiveCatalog();
+  </script>
+</body>
+</html>
