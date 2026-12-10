@@ -7,7 +7,7 @@
   <title>Estação da Rô — Geladinhos Gourmet 150ml | Cardápio Digital &amp; Pedidos</title>
   <meta
     name="description"
-    content="Estação da Rô — Geladinhos Gourmet artesanais de 150ml em Jaú-SP. Peça direto pelo WhatsApp sem taxa de entrega abusiva! Sabores recheados, combos família e encomendas para festas."
+    content="Estação da Rô - Jaú/SP — Geladinhos Gourmet artesanais de 150ml. Peça direto pelo WhatsApp com Pix QR Code do Banco Central, sem taxas de aplicativo!"
   />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,7 +21,6 @@
       --wine-950: #2A0A14;
       --wine-900: #4A1525;
       --wine-800: #6B1F36;
-      --wine-700: #881337;
       --rose-600: #E11D48;
       --gold-600: #D97706;
       --gold-500: #F59E0B;
@@ -61,7 +60,7 @@
       z-index: 40;
       background: rgba(42, 10, 20, 0.96);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.3);
       color: #fff;
     }
     .topbar-inner {
@@ -69,25 +68,30 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 0;
+      padding: 10px 0;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       text-decoration: none;
       color: #fff;
     }
-    .brand-icon {
-      width: 42px;
-      height: 42px;
+    .brand-thumb {
+      width: 46px;
+      height: 46px;
       border-radius: 12px;
-      background: linear-gradient(135deg, #F59E0B, #B45309);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3);
+      overflow: hidden;
+      border: 2px solid #F59E0B;
+      background: #FFFBF5;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
       flex-shrink: 0;
+    }
+    .brand-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
     }
     .brand-title {
       font-family: "Playfair Display", Georgia, serif;
@@ -100,7 +104,7 @@
       font-size: 11px;
       color: #FDE68A;
       font-weight: 600;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
     }
     .status-pill {
       display: inline-flex;
@@ -130,7 +134,7 @@
         radial-gradient(circle at 10% 90%, rgba(225, 29, 72, 0.2), transparent 45%),
         linear-gradient(155deg, var(--wine-950) 0%, var(--wine-900) 55%, #5C192E 100%);
       color: #fff;
-      padding: 36px 0 42px;
+      padding: 32px 0 40px;
       border-bottom: 3px solid var(--gold-500);
     }
     .hero-grid {
@@ -140,8 +144,8 @@
       align-items: center;
     }
     @media (min-width: 860px) {
-      .hero { padding: 54px 0 56px; }
-      .hero-grid { grid-template-columns: 1.25fr 0.95fr; gap: 40px; }
+      .hero { padding: 48px 0 52px; }
+      .hero-grid { grid-template-columns: 1.15fr 1fr; gap: 38px; }
     }
     .hero-badge {
       display: inline-flex;
@@ -158,7 +162,7 @@
     }
     .hero h1 {
       font-family: "Playfair Display", Georgia, serif;
-      font-size: clamp(30px, 5vw, 48px);
+      font-size: clamp(29px, 5vw, 46px);
       line-height: 1.12;
       font-weight: 800;
       margin-bottom: 14px;
@@ -187,7 +191,7 @@
       text-decoration: none;
       border: none;
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease;
     }
     .btn:active { transform: scale(0.98); }
     .btn-gold {
@@ -205,33 +209,49 @@
       color: #fff;
       box-shadow: 0 8px 22px rgba(22, 163, 74, 0.32);
     }
-    .hero-card {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.3);
+    .btn-pix {
+      background: linear-gradient(135deg, #0D9488, #0F766E);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.28);
+    }
+
+    /* LOCOMOTIVE ARTWORK CARD */
+    .locomotive-card {
+      background: #FFFBF5;
+      border: 2.5px solid var(--gold-500);
       border-radius: 22px;
-      padding: 20px;
-      backdrop-filter: blur(8px);
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+    }
+    .locomotive-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 250px;
+      object-fit: cover;
+      object-position: center;
     }
     .hero-highlights {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
+      gap: 8px;
+      padding: 12px;
+      background: var(--cream-100);
     }
     .hl-item {
-      background: rgba(42, 10, 20, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      padding: 12px;
+      background: #fff;
+      border: 1px solid var(--cream-200);
+      border-radius: 12px;
+      padding: 10px 12px;
     }
     .hl-item strong {
       display: block;
-      font-size: 15px;
-      color: #FCD34D;
-      margin-bottom: 2px;
+      font-size: 13px;
+      color: var(--wine-900);
     }
     .hl-item span {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.82);
+      font-size: 11px;
+      color: var(--ink-600);
     }
 
     /* SECTIONS */
@@ -292,13 +312,11 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
     .pill.active {
       background: var(--wine-900);
       color: #FDE68A;
       border-color: var(--wine-900);
-      box-shadow: 0 4px 12px rgba(74, 21, 37, 0.22);
     }
     .search-box {
       width: 100%;
@@ -332,17 +350,6 @@
       justify-content: space-between;
       gap: 12px;
       box-shadow: 0 4px 14px rgba(74, 21, 37, 0.05);
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .product-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(74, 21, 37, 0.09);
-    }
-    .product-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
     }
     .flavor-avatar {
       width: 48px;
@@ -433,7 +440,7 @@
       cursor: pointer;
     }
 
-    /* COMBOS & PROMO CARDS */
+    /* PASSAPORTE & FESTAS */
     .duo-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -447,7 +454,6 @@
       border-radius: 22px;
       padding: 24px;
       border: 2px solid var(--gold-500);
-      box-shadow: 0 12px 28px rgba(74, 21, 37, 0.2);
     }
     .passport-stamps {
       display: grid;
@@ -540,7 +546,7 @@
       align-items: center;
       justify-content: space-between;
     }
-    .modal-head h3 { font-size: 17px; font-weight: 800; }
+    .modal-head h3 { font-size: 16px; font-weight: 800; }
     .modal-close {
       background: rgba(255, 255, 255, 0.14);
       border: none;
@@ -610,6 +616,50 @@
     }
     .cart-row:last-child { border-bottom: none; }
 
+    /* PIX BACEN BOX */
+    .pix-box {
+      border: 2px solid #0D9488;
+      background: #F0FDFA;
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .pix-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0F766E;
+    }
+    .pix-qr-wrap {
+      background: #fff;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid #CCFBF1;
+      display: inline-flex;
+    }
+    .pix-qr-wrap img {
+      width: 180px;
+      height: 180px;
+      display: block;
+    }
+    .pix-code {
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: #fff;
+      border: 1px solid #99F6E4;
+      border-radius: 10px;
+      padding: 8px;
+      color: #134E4A;
+      word-break: break-all;
+      max-height: 70px;
+      overflow-y: auto;
+      text-align: left;
+    }
+
     /* FOOTER */
     footer {
       border-top: 1px solid var(--cream-200);
@@ -633,18 +683,12 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="#topo" class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#231117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="6" width="14" height="10" rx="2"></rect>
-            <path d="M18 10h2a2 2 0 0 1 2 2v4h-4"></path>
-            <path d="M7 6V3h5v3"></path>
-            <circle cx="8" cy="18" r="2"></circle>
-            <circle cx="16" cy="18" r="2"></circle>
-          </svg>
+        <div class="brand-thumb">
+          <img src="./estacao-da-ro-header.jpg" alt="Locomotiva Estação da Rô" />
         </div>
         <div>
           <div class="brand-title" id="brandName">Estação da Rô</div>
-          <div class="brand-sub">Geladinhos Gourmet Artesanais • 150ml</div>
+          <div class="brand-sub" id="brandSub">Jaú - SP • Geladinhos Gourmet 150ml</div>
         </div>
       </a>
       <div class="status-pill" id="syncBadge">
@@ -658,10 +702,10 @@
   <section class="hero" id="topo">
     <div class="container hero-grid">
       <div>
-        <div class="hero-badge">🚂 Jaú - SP • Pedido Direto sem Taxa de App</div>
+        <div class="hero-badge" id="heroCityBadge">🚂 Jaú - SP • Pedido Direto sem Taxa de App</div>
         <h1>Sabor Artesanal em <span>Cada Parada</span></h1>
         <p>
-          Geladinhos gourmet gigantes de <strong>150ml</strong>, ultra cremosos e preparados com ingredientes originais (Leite Ninho, Nutella, Doce de Leite Itambé e frutas selecionadas). Monte seu pedido abaixo e envie direto no WhatsApp!
+          Geladinhos gourmet gigantes de <strong>150ml</strong>, ultra cremosos e preparados com ingredientes originais. Monte seu pedido abaixo, pague no <strong>Pix QR Code (Banco Central)</strong> ou na entrega e envie direto no WhatsApp!
         </p>
         <div class="hero-actions">
           <a href="#cardapio" class="btn btn-gold">🍧 Ver Cardápio &amp; Pedir</a>
@@ -669,23 +713,24 @@
         </div>
       </div>
 
-      <div class="hero-card">
+      <div class="locomotive-card">
+        <img src="./estacao-da-ro-header.jpg" alt="Estação da Rô — Locomotiva Histórica e Brasão de Jaú" />
         <div class="hero-highlights">
           <div class="hl-item">
             <strong>150ml Reais</strong>
-            <span>Ultra cremosos e bem recheados do início ao fim</span>
+            <span>Ultra cremosos e bem recheados</span>
           </div>
           <div class="hl-item">
-            <strong>Preço Direto</strong>
-            <span>Mais barato que aplicativos de delivery</span>
+            <strong>Pix QR Code BACEN</strong>
+            <span>Copia e Cola automático no valor exato</span>
           </div>
           <div class="hl-item">
             <strong>Passaporte Rô</strong>
-            <span>Complete 10 paradas e ganhe 1 cortesia</span>
+            <span>10 paradas = 1 cortesia</span>
           </div>
           <div class="hl-item">
-            <strong>Pix &amp; Cartão</strong>
-            <span>Retirada na Estação ou Delivery rápido</span>
+            <strong>Sem Taxas de App</strong>
+            <span>Retirada na Estação ou Delivery</span>
           </div>
         </div>
       </div>
@@ -697,7 +742,7 @@
     <div class="container">
       <div class="section-head">
         <div>
-          <div class="eyebrow">Sincronizado com o Freezer em Tempo Real</div>
+          <div class="eyebrow">Sincronizado com o PDV em Tempo Real</div>
           <h2 class="section-title">Escolha seus Sabores</h2>
         </div>
         <span style="font-size:12px;color:var(--ink-600);" id="catalogStatusText">
@@ -733,7 +778,7 @@
           Passaporte da Estrada Real
         </h2>
         <p style="font-size:14px;color:rgba(255,255,255,0.88);">
-          A cada pedido direto na <strong>Estação da Rô</strong>, você carimba uma parada no seu Passaporte Digital. Completou 10 paradas? O próximo geladinho é por nossa conta!
+          A cada pedido direto na <strong id="passportStoreName">Estação da Rô</strong>, você carimba uma parada no seu Passaporte Digital. Completou 10 paradas? O próximo geladinho é por nossa conta!
         </p>
         <div class="passport-stamps">
           <div class="stamp">1ª</div>
@@ -783,8 +828,8 @@
   <!-- FOOTER -->
   <footer>
     <div class="container">
-      <p><strong id="footerCompany">Estação da Rô — Geladinhos Gourmet 150ml</strong></p>
-      <p style="margin-top:4px;">Jaú - SP • Pedidos e Informações: <strong id="footerPhone">(14) 99815-3792</strong></p>
+      <p><strong id="footerCompany">Estação da Rô - Jaú_SP — Geladinhos Gourmet 150ml</strong></p>
+      <p style="margin-top:4px;"><span id="footerCity">Jaú - SP</span> • Pedidos e Informações: <strong id="footerPhone">(14) 99815-3792</strong></p>
       <div class="dev-credit">
         Desenvolvido por <strong>PereiraLabs - Divisão de Tecnologia e IA</strong> | <strong>Louzada &amp; Pereira - Soluções Digitais</strong>
       </div>
@@ -799,16 +844,16 @@
         <span id="cartBarCount">0 itens selecionados</span>
       </div>
       <button type="button" class="btn btn-whatsapp" id="openCheckoutBtn">
-        Finalizar no WhatsApp →
+        Finalizar Pedido →
       </button>
     </div>
   </div>
 
-  <!-- MODAL CHECKOUT WHATSAPP -->
+  <!-- MODAL CHECKOUT + PIX BACEN -->
   <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true">
     <div class="modal">
       <div class="modal-head">
-        <h3>🚂 Finalizar Pedido — Estação da Rô</h3>
+        <h3 id="modalTitle">🚂 Finalizar Pedido — Estação da Rô</h3>
         <button type="button" class="modal-close" id="closeCheckoutBtn">✕</button>
       </div>
       <form class="modal-body" id="checkoutForm">
@@ -835,11 +880,26 @@
         <div class="field">
           <label for="paymentMethod">Forma de Pagamento</label>
           <select id="paymentMethod">
-            <option value="Pix">Pix (Chave enviada no WhatsApp)</option>
+            <option value="Pix">Pix (QR Code &amp; Copia e Cola — Banco Central)</option>
             <option value="Dinheiro">Dinheiro</option>
             <option value="Cartão de Débito">Cartão de Débito</option>
             <option value="Cartão de Crédito">Cartão de Crédito</option>
           </select>
+        </div>
+
+        <!-- BLOCO PIX OFICIAL BACEN (EMVCo + CRC16) -->
+        <div class="pix-box" id="pixBox">
+          <div class="pix-title">⚡ Pix Oficial (Padrão Banco Central) — Valor Exato do Pedido</div>
+          <div class="pix-qr-wrap">
+            <img id="pixQrImg" alt="QR Code Pix Banco Central" />
+          </div>
+          <div style="font-size:11px;color:#0F766E;">
+            Chave Pix: <strong id="pixKeyLabel">+5514998153792</strong> • Valor: <strong id="pixAmountLabel">R$ 0,00</strong>
+          </div>
+          <div class="pix-code" id="pixCopyPasteText"></div>
+          <button type="button" class="btn btn-pix" id="copyPixBtn" style="width:100%;padding:10px 14px;font-size:13px;">
+            📋 Copiar Código Pix (Copia e Cola)
+          </button>
         </div>
 
         <div class="field">
@@ -848,7 +908,7 @@
         </div>
 
         <button type="submit" class="btn btn-whatsapp" style="width:100%;font-size:15px;">
-          📲 Enviar Pedido Agora no WhatsApp
+          📲 Enviar Pedido no WhatsApp
         </button>
       </form>
     </div>
@@ -857,34 +917,127 @@
   <script>
     const SUPABASE_URL = "https://ssmuooziktbhndhqstnl.supabase.co";
     const SUPABASE_KEY = "sb_publishable_2piRGU4-f_xZj8_dq05Taw_wqBI3y1p";
-    const DEFAULT_WHATSAPP = "5514998153792";
 
-    const FALLBACK_PRODUCTS = [
-      { id: "f-1", nome: "Doce de Leite (Itambé)", preco_venda: 6.5, estoque: 10 },
-      { id: "f-2", nome: "Ninho com Nutella", preco_venda: 7.0, estoque: 10 },
-      { id: "f-3", nome: "Ninho com Brigadeiro 50%", preco_venda: 7.9, estoque: 10 },
-      { id: "f-4", nome: "Mousse de Maracujá c/ Geleia", preco_venda: 7.5, estoque: 10 },
-      { id: "f-5", nome: "Delícia de Ovomaltine", preco_venda: 6.0, estoque: 10 },
-      { id: "f-6", nome: "Romeu e Julieta", preco_venda: 7.9, estoque: 10 },
-      { id: "f-7", nome: "Cheesecake Frutas Vermelhas", preco_venda: 9.9, estoque: 10 },
-      { id: "f-8", nome: "Ninho c/ Geleia de Morango", preco_venda: 7.5, estoque: 10 },
-      { id: "f-9", nome: "Pudim", preco_venda: 7.0, estoque: 10 },
-      { id: "f-10", nome: "Beijinho", preco_venda: 6.5, estoque: 10 },
-      { id: "f-11", nome: "Paçoca", preco_venda: 6.5, estoque: 10 }
-    ];
+    // Mapa Multi-Tenant por domínio customizado (ex: www.estacaodaro.com.br -> emp-mx0tejej-ix70)
+    const DOMAIN_TENANT_MAP = {
+      "estacaodaro.com.br": "emp-mx0tejej-ix70",
+      "www.estacaodaro.com.br": "emp-mx0tejej-ix70"
+    };
+    const DEFAULT_TENANT_ID = "emp-mx0tejej-ix70"; // Estação da Rô - Jaú_SP
 
     let storeInfo = {
-      nome: "Estação da Rô",
-      whatsapp: DEFAULT_WHATSAPP
+      id: DEFAULT_TENANT_ID,
+      nome: "Estação da Rô - Jaú_SP",
+      cidade: "JAÚ - SP",
+      whatsapp: "5514998153792",
+      chavePix: "+5514998153792"
     };
+
     let products = [];
     let cart = {};
     let activeCategory = "todos";
     let searchTerm = "";
     let deliveryMode = "retirada";
+    let currentPixPayload = "";
 
     function brl(v) {
       return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function formatPhoneBr(digits) {
+      const d = String(digits || "").replace(/\D/g, "").replace(/^55/, "");
+      if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+      if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+      return digits || "(14) 99815-3792";
+    }
+
+    // =========================================================================
+    // GERADOR OFICIAL PIX BR CODE — PADRÃO BANCO CENTRAL (EMVCo + CRC16-CCITT)
+    // =========================================================================
+    function sanitizePixText(str, maxLen) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Za-z0-9 ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toUpperCase()
+        .slice(0, maxLen);
+    }
+
+    function emvField(id, value) {
+      const len = String(value.length).padStart(2, "0");
+      return `${id}${len}${value}`;
+    }
+
+    function crc16Ccitt(payload) {
+      let crc = 0xffff;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildBacenPixPayload({ pixKey, merchantName, merchantCity, amount, txId }) {
+      const key = String(pixKey || "").trim();
+      const name = sanitizePixText(merchantName || "ESTACAO DA RO", 25) || "ESTACAO DA RO";
+      const city = sanitizePixText(merchantCity || "JAU", 15) || "JAU";
+      const cleanTxId = String(txId || "ESTACAORO").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "ESTACAORO";
+
+      const gui = emvField("00", "br.gov.bcb.pix");
+      const keyField = emvField("01", key);
+      const merchantAccountInfo = emvField("26", `${gui}${keyField}`);
+
+      let payload =
+        emvField("00", "01") + // Payload Format Indicator
+        merchantAccountInfo +
+        emvField("52", "0000") + // MCC
+        emvField("53", "986");   // Moeda BRL
+
+      if (amount && Number(amount) > 0) {
+        payload += emvField("54", Number(amount).toFixed(2));
+      }
+
+      payload +=
+        emvField("58", "BR") +
+        emvField("59", name) +
+        emvField("60", city) +
+        emvField("62", emvField("05", cleanTxId)) +
+        "6304";
+
+      return payload + crc16Ccitt(payload);
+    }
+
+    function updatePixPreview() {
+      const payment = document.getElementById("paymentMethod").value;
+      const pixBox = document.getElementById("pixBox");
+      const entries = getCartEntries();
+      const totalVal = entries.reduce((a, e) => a + e.subtotal, 0);
+
+      if (payment !== "Pix" || totalVal <= 0 || !storeInfo.chavePix) {
+        pixBox.style.display = "none";
+        currentPixPayload = "";
+        return;
+      }
+
+      const txId = `RO${String(Date.now()).slice(-6)}`;
+      currentPixPayload = buildBacenPixPayload({
+        pixKey: storeInfo.chavePix,
+        merchantName: storeInfo.nome,
+        merchantCity: storeInfo.cidade.split("-")[0].trim() || "JAU",
+        amount: totalVal,
+        txId
+      });
+
+      document.getElementById("pixKeyLabel").textContent = storeInfo.chavePix;
+      document.getElementById("pixAmountLabel").textContent = brl(totalVal);
+      document.getElementById("pixCopyPasteText").textContent = currentPixPayload;
+      document.getElementById("pixQrImg").src =
+        `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(currentPixPayload)}`;
+      pixBox.style.display = "flex";
     }
 
     function getFlavorMeta(name) {
@@ -922,63 +1075,78 @@
       const statusText = document.getElementById("catalogStatusText");
       try {
         const params = new URLSearchParams(window.location.search);
-        const paramEmpresa = params.get("empresa");
+        const host = window.location.hostname.toLowerCase();
+        const targetEmpresaId =
+          params.get("empresa") ||
+          DOMAIN_TENANT_MAP[host] ||
+          DEFAULT_TENANT_ID;
 
-        let empresaId = paramEmpresa || "";
-        const empresas = await sbFetch("empresas?select=id,nome,telefone_whatsapp,status_lifecycle");
+        const empresas = await sbFetch(
+          `empresas?id=eq.${encodeURIComponent(targetEmpresaId)}&select=id,nome,whatsapp,chave_pix,cidade,status_lifecycle`
+        );
+
         if (Array.isArray(empresas) && empresas.length > 0) {
-          const ativa =
-            (empresaId && empresas.find((e) => e.id === empresaId)) ||
-            empresas.find((e) => e.status_lifecycle !== "excluida" && /esta[cç][aã]o|roze|r[oô]/i.test(e.nome || "")) ||
-            empresas.find((e) => e.status_lifecycle !== "excluida");
-
-          if (ativa) {
-            empresaId = ativa.id;
-            if (ativa.nome) {
-              storeInfo.nome = ativa.nome;
-              document.getElementById("brandName").textContent = ativa.nome;
-              document.getElementById("footerCompany").textContent = `${ativa.nome} — Geladinhos Gourmet 150ml`;
-            }
-            if (ativa.telefone_whatsapp && paramEmpresa) {
-              const digits = String(ativa.telefone_whatsapp).replace(/\D/g, "");
-              if (digits.length >= 10) {
-                storeInfo.whatsapp = digits.startsWith("55") ? digits : "55" + digits;
-              }
-            }
+          const emp = empresas[0];
+          storeInfo.id = emp.id;
+          storeInfo.nome = emp.nome || storeInfo.nome;
+          storeInfo.cidade = emp.cidade || storeInfo.cidade;
+          if (emp.whatsapp) {
+            const d = String(emp.whatsapp).replace(/\D/g, "");
+            if (d.length >= 10) storeInfo.whatsapp = d.startsWith("55") ? d : "55" + d;
           }
+          if (emp.chave_pix) {
+            storeInfo.chavePix = String(emp.chave_pix).trim();
+          }
+
+          document.title = `${storeInfo.nome} — Cardápio Digital & Pedidos`;
+          document.getElementById("brandName").textContent = storeInfo.nome;
+          document.getElementById("brandSub").textContent = `${storeInfo.cidade} • Geladinhos Gourmet 150ml`;
+          document.getElementById("heroCityBadge").textContent = `🚂 ${storeInfo.cidade} • Pedido Direto sem Taxa de App`;
+          document.getElementById("passportStoreName").textContent = storeInfo.nome;
+          document.getElementById("footerCompany").textContent = `${storeInfo.nome} — Geladinhos Gourmet 150ml`;
+          document.getElementById("footerCity").textContent = storeInfo.cidade;
+          document.getElementById("footerPhone").textContent = formatPhoneBr(storeInfo.whatsapp);
+          document.getElementById("modalTitle").textContent = `🚂 Finalizar Pedido — ${storeInfo.nome}`;
+          document.getElementById("btnOrcamentoFesta").href =
+            `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(
+              `Olá ${storeInfo.nome}! Gostaria de um orçamento de geladinhos gourmet para festa/evento.`
+            )}`;
         }
 
-        const prodFilter = empresaId
-          ? `produtos?select=id,nome,preco_venda,ativo,empresa_id&ativo=eq.true&empresa_id=eq.${encodeURIComponent(empresaId)}&order=nome.asc`
-          : `produtos?select=id,nome,preco_venda,ativo,empresa_id&ativo=eq.true&order=nome.asc`;
-
         const [prods, lotes] = await Promise.all([
-          sbFetch(prodFilter),
-          sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel")
+          sbFetch(
+            `produtos?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&ativo=eq.true&select=id,nome,preco_venda,ativo&order=nome.asc`
+          ),
+          sbFetch(
+            `estoque_lotes?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&select=produto_id,quantidade_disponivel`
+          ).catch(() => sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel"))
         ]);
 
         const stockMap = new Map();
         if (Array.isArray(lotes)) {
           lotes.forEach((l) => {
-            stockMap.set(l.produto_id, (stockMap.get(l.produto_id) || 0) + (Number(l.quantidade_disponivel) || 0));
+            stockMap.set(
+              l.produto_id,
+              (stockMap.get(l.produto_id) || 0) + (Number(l.quantidade_disponivel) || 0)
+            );
           });
         }
 
-        if (Array.isArray(prods) && prods.length > 0) {
+        if (Array.isArray(prods)) {
           products = prods.map((p) => ({
             id: p.id,
             nome: p.nome,
-            preco_venda: Number(p.preco_venda) || 7.0,
+            preco_venda: Number(p.preco_venda) || 0,
             estoque: stockMap.has(p.id) ? stockMap.get(p.id) : 0
           }));
-          statusText.textContent = `${products.length} sabores sincronizados ao vivo com o PDV`;
-        } else {
-          products = FALLBACK_PRODUCTS;
-          statusText.textContent = `${products.length} sabores do cardápio oficial`;
+          statusText.textContent =
+            products.length > 0
+              ? `${products.length} sabores sincronizados ao vivo (${storeInfo.nome})`
+              : `Nenhum produto ativo cadastrado em ${storeInfo.nome} ainda.`;
         }
       } catch (err) {
-        products = FALLBACK_PRODUCTS;
-        statusText.textContent = `${products.length} sabores do cardápio oficial`;
+        console.warn("Erro ao carregar cardápio:", err);
+        statusText.textContent = "Não foi possível conectar ao servidor agora. Tente atualizar.";
       }
       renderMenu();
     }
@@ -996,7 +1164,7 @@
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;background:#fff;border-radius:16px;border:1px dashed var(--cream-200);color:var(--ink-600);">Nenhum sabor encontrado com esse filtro.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;background:#fff;border-radius:16px;border:1px dashed var(--cream-200);color:var(--ink-600);">Nenhum sabor disponível com esse filtro no momento.</div>`;
         return;
       }
 
@@ -1020,14 +1188,12 @@
 
           return `
             <article class="product-card">
-              <div class="product-top">
-                <div style="display:flex;gap:12px;align-items:flex-start;">
-                  <div class="flavor-avatar">${meta.emoji}</div>
-                  <div>
-                    <div class="product-name">${p.nome}</div>
-                    <div class="product-desc">${meta.desc}</div>
-                    ${badge}
-                  </div>
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="flavor-avatar">${meta.emoji}</div>
+                <div>
+                  <div class="product-name">${p.nome}</div>
+                  <div class="product-desc">${meta.desc}</div>
+                  ${badge}
                 </div>
               </div>
               <div class="product-bottom">
@@ -1103,11 +1269,28 @@
         `<div class="cart-row" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--cream-200);font-size:15px;">
            <strong>TOTAL DO PEDIDO</strong><strong style="color:var(--wine-900);">${brl(totalVal)}</strong>
          </div>`;
+      updatePixPreview();
       modal.classList.add("open");
     });
 
     document.getElementById("closeCheckoutBtn").addEventListener("click", () => {
       modal.classList.remove("open");
+    });
+
+    document.getElementById("paymentMethod").addEventListener("change", updatePixPreview);
+
+    document.getElementById("copyPixBtn").addEventListener("click", async () => {
+      if (!currentPixPayload) return;
+      try {
+        await navigator.clipboard.writeText(currentPixPayload);
+        const btn = document.getElementById("copyPixBtn");
+        btn.textContent = "✓ Código Pix Copiado! Cole no app do seu banco";
+        setTimeout(() => {
+          btn.textContent = "📋 Copiar Código Pix (Copia e Cola)";
+        }, 3000);
+      } catch {
+        window.prompt("Copie o código Pix abaixo:", currentPixPayload);
+      }
     });
 
     document.querySelectorAll(".mode-btn").forEach((btn) => {
@@ -1138,13 +1321,14 @@
         `👤 *Cliente:* ${name}`,
         `📦 *Modalidade:* ${deliveryMode === "delivery" ? "🛵 Delivery" : "🚂 Retirada na Estação"}`,
         deliveryMode === "delivery" ? `📍 *Endereço:* ${address}` : null,
-        `💳 *Pagamento:* ${payment}`,
+        `💳 *Pagamento:* ${payment}${payment === "Pix" ? " (QR Code BACEN gerado no cardápio)" : ""}`,
         ``,
         `*ITENS DO PEDIDO:*`,
         ...entries.map((it) => `• ${it.qty}x ${it.nome} — ${brl(it.subtotal)}`),
         ``,
-        `💰 *Total Estimado:* ${brl(totalVal)}`,
+        `💰 *Total do Pedido:* ${brl(totalVal)}`,
         notes ? `📝 *Obs:* ${notes}` : null,
+        payment === "Pix" ? `\n⚡ _Vou enviar o comprovante do Pix aqui em seguida!_` : null,
         ``,
         `_Enviado pelo Cardápio Digital da ${storeInfo.nome}_`
       ].filter((l) => l !== null);
