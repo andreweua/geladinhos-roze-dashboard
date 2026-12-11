@@ -1,8 +1,8 @@
 {
-  "version": "3.9.3",
-  "build": 2026121103,
-  "releaseDate": "2026-12-11T02:03:00.000Z",
+  "version": "3.9.4",
+  "build": 2026121104,
+  "releaseDate": "2026-12-11T02:16:00.000Z",
   "features": [
-    "Passaporte da Estrada Real blindado: carimba somente após confirmação de pagamento (Pix exige Confirmar Pix Recebido antes de concluir no PDV) e estorna automaticamente os selos e recompensas quando uma venda é cancelada/estornada"
+    "Botão interativo Aplicar Resgate (1 Geladinho Grátis) no PDV com proteção de margem (aplica automaticamente no sabor de menor valor do carrinho): baixa 1 un. do estoque, entra R$ 0,00 no caixa/DFC, contabiliza CMV na DRE, desconta 1 cortesia no Passaporte e não gera selo na unidade grátis"
   ]
 }

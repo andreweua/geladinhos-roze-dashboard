@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.9.4] - 2026-12-11
+
+### Adicionado (Resgate de Cortesia do Passaporte no PDV com Proteção de Margem)
+- **Botão Interativo `Aplicar Resgate (1 Geladinho Grátis)` no PDV (`src/components/PointOfSaleModal.tsx`, `src/services/dataService.ts`)**:
+  - Ao ativar o resgate para um cliente com cortesia disponível (`recompensas_disponiveis > 0`), o PDV aplica automaticamente o desconto integral (`preco_unitario: 0`) na **1 unidade de menor valor do carrinho** (proteção de margem).
+  - Permite finalizar inclusive resgates isolados de R$ 0,00: baixa **-1 un.** do freezer, registra **R$ 0,00** no Caixa/DFC, contabiliza o **CMV real** na DRE, desconta **-1** de `recompensas_disponiveis` (local + Supabase) e **não gera novo selo** na unidade gratuita.
+- Versão `v3.9.4` (Build `2026121104`, Android `versionCode 79`).
+
+---
+
 ## [3.9.3] - 2026-12-11
 
 ### Adicionado & Corrigido (Blindagem do Passaporte: Pagamento Confirmado & Estorno Automático)

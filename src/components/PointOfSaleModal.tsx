@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useCallback, useMemo, useState, useEffect } from "react";
 import {
   X,
   Plus,
@@ -196,6 +196,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
   const [paymentStatus, setPaymentStatus] = useState<"idle" | "waiting" | "paid">("idle");
   const [isSimulatingWebhook, setIsSimulatingWebhook] = useState<boolean>(false);
   const [successAnimation, setSuccessAnimation] = useState<boolean>(false);
+  const [applyFreeTripRedemption, setApplyFreeTripRedemption] = useState<boolean>(false);
 
   // Merchant Ton Config (dinâmico com overrides do painel de configurações)
   const ton = useMemo(() => getCustomBrandConfig().tonConfig, [isOpen]);
@@ -224,24 +225,76 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
     );
   }, [selectedItems]);
 
-  const totalVenda = useMemo(() => {
-    return selectedItems.reduce(
-      (acc, item) => acc + item.qtdSelecionada * item.preco_venda,
-      0
-    );
-  }, [selectedItems]);
-
   const totalUnidades = useMemo(() => {
     return selectedItems.reduce((acc, item) => acc + item.qtdSelecionada, 0);
   }, [selectedItems]);
 
   // Resumo de Fidelidade do Passaporte da Estrada Real do Cliente
   const customerLoyalty = useMemo(() => {
-    return getCustomerLoyaltySummary(selectedCustomer, totalUnidades);
-  }, [selectedCustomer, totalUnidades]);
+    const unidadesPagas = applyFreeTripRedemption ? Math.max(0, totalUnidades - 1) : totalUnidades;
+    return getCustomerLoyaltySummary(selectedCustomer, unidadesPagas);
+  }, [selectedCustomer, totalUnidades, applyFreeTripRedemption]);
 
-  // Trava de segurança no carrinho
-  const isCartEmpty = selectedItems.length === 0 || totalUnidades === 0 || totalVenda <= 0;
+  // Proteção de Margem: ao resgatar 1 geladinho grátis, aplica automaticamente no sabor de MENOR valor do carrinho
+  const freeTripDiscountItem = useMemo(() => {
+    if (!applyFreeTripRedemption || !customerLoyalty.hasFreeTrip || selectedItems.length === 0) {
+      return null;
+    }
+    return [...selectedItems].sort((a, b) => a.preco_venda - b.preco_venda)[0];
+  }, [applyFreeTripRedemption, customerLoyalty.hasFreeTrip, selectedItems]);
+
+  const freeTripDiscountAmount = freeTripDiscountItem ? freeTripDiscountItem.preco_venda : 0;
+
+  const subtotalBrutoVenda = useMemo(() => {
+    return selectedItems.reduce(
+      (acc, item) => acc + item.qtdSelecionada * item.preco_venda,
+      0
+    );
+  }, [selectedItems]);
+
+  const totalVenda = useMemo(() => {
+    return Math.max(0, Number((subtotalBrutoVenda - freeTripDiscountAmount).toFixed(2)));
+  }, [subtotalBrutoVenda, freeTripDiscountAmount]);
+
+  // Monta os itens da venda separando a 1 unidade cortesia a R$ 0,00 (baixa estoque + CMV na DRE + R$ 0 no caixa/DFC)
+  const buildSaleItemsPayload = useCallback(() => {
+    const result: Array<{ produto_id: string; quantidade: number; preco_unitario?: number }> = [];
+    for (const item of selectedItems) {
+      if (freeTripDiscountItem && item.produto_id === freeTripDiscountItem.produto_id) {
+        if (item.qtdSelecionada > 1) {
+          result.push({
+            produto_id: item.produto_id,
+            quantidade: item.qtdSelecionada - 1,
+            preco_unitario: item.preco_venda,
+          });
+        }
+        result.push({
+          produto_id: item.produto_id,
+          quantidade: 1,
+          preco_unitario: 0,
+        });
+      } else {
+        result.push({
+          produto_id: item.produto_id,
+          quantidade: item.qtdSelecionada,
+          preco_unitario: item.preco_venda,
+        });
+      }
+    }
+    return result;
+  }, [selectedItems, freeTripDiscountItem]);
+
+  useEffect(() => {
+    if (!customerLoyalty.hasFreeTrip && applyFreeTripRedemption) {
+      setApplyFreeTripRedemption(false);
+    }
+  }, [customerLoyalty.hasFreeTrip, applyFreeTripRedemption]);
+
+  // Trava de segurança no carrinho (permite totalVenda === 0 quando é resgate integral de 1 geladinho cortesia)
+  const isCartEmpty =
+    selectedItems.length === 0 ||
+    totalUnidades === 0 ||
+    (!freeTripDiscountItem && totalVenda <= 0);
   const hasStockViolation = !allowNegativeStock && produtosSemEstoque.length > 0;
 
   const custoTotalVenda = useMemo(() => {
@@ -327,10 +380,8 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
           status: "concluida",
           pix_txid: stonePixData.txid,
           pix_copia_cola: stonePixData.copia_e_cola,
-          itens: selectedItems.map((i) => ({
-            produto_id: i.produto_id,
-            quantidade: i.qtdSelecionada,
-          })),
+          resgatar_viagem_gratis: Boolean(freeTripDiscountItem),
+          itens: buildSaleItemsPayload(),
         });
 
         setTimeout(() => {
@@ -507,10 +558,8 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
         status: "concluida",
         pix_txid: stonePixData.txid,
         pix_copia_cola: stonePixData.copia_e_cola,
-        itens: selectedItems.map((i) => ({
-          produto_id: i.produto_id,
-          quantidade: i.qtdSelecionada,
-        })),
+        resgatar_viagem_gratis: Boolean(freeTripDiscountItem),
+        itens: buildSaleItemsPayload(),
       });
 
       setTimeout(() => {
@@ -565,14 +614,13 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
         status: "concluida",
         pix_txid: paymentMethod === "Pix" ? activeTxId : undefined,
         pix_copia_cola: paymentMethod === "Pix" ? activePixPayload : undefined,
-        itens: selectedItems.map((i) => ({
-          produto_id: i.produto_id,
-          quantidade: i.qtdSelecionada,
-        })),
+        resgatar_viagem_gratis: Boolean(freeTripDiscountItem),
+        itens: buildSaleItemsPayload(),
       });
 
       // Reset and close
       setQuantities({});
+      setApplyFreeTripRedemption(false);
       setClienteNome("");
       setClienteTelefone("");
       setEnderecoEntrega("");
@@ -1145,16 +1193,41 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
                         })}
                       </div>
 
-                      {/* Notificação Visual: Viagem Grátis Disponível */}
+                      {/* Botão Interativo: Resgate de Viagem Grátis (com Proteção de Margem) */}
                       {customerLoyalty.hasFreeTrip && (
-                        <div className="rounded-lg border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-amber-500/15 to-emerald-500/15 p-2 text-xs flex items-center justify-between gap-2 shadow-xs">
-                          <div className="flex items-center gap-1.5 font-black text-emerald-800 dark:text-emerald-300">
-                            <Sparkles className="h-3.5 w-3.5 text-amber-500 animate-bounce" />
-                            <span>🎉 Viagem Grátis Disponível!</span>
+                        <div className="rounded-lg border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-amber-500/15 to-emerald-500/15 p-2.5 text-xs space-y-1.5 shadow-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 font-black text-emerald-800 dark:text-emerald-300">
+                              <Sparkles className="h-3.5 w-3.5 text-amber-500 animate-bounce" />
+                              <span>🎉 Viagem Grátis Disponível!</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setApplyFreeTripRedemption((prev) => !prev)}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-black transition-all shadow-xs ${
+                                applyFreeTripRedemption
+                                  ? "bg-emerald-700 text-white ring-2 ring-emerald-400"
+                                  : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                              }`}
+                            >
+                              {applyFreeTripRedemption
+                                ? freeTripDiscountItem
+                                  ? `✓ Cortesia Aplicada (-${formatCurrency(freeTripDiscountAmount)})`
+                                  : "✓ Cortesia Ativa (escolha 1 sabor)"
+                                : "🎁 Aplicar Resgate (1 Geladinho Grátis)"}
+                            </button>
                           </div>
-                          <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
-                            Resgate de 1 Geladinho
-                          </span>
+                          {applyFreeTripRedemption && (
+                            <p className="text-[10px] text-emerald-900 dark:text-emerald-200 leading-snug">
+                              {freeTripDiscountItem ? (
+                                <>
+                                  Desconto de <strong>{formatCurrency(freeTripDiscountAmount)}</strong> aplicado automaticamente no sabor de menor valor do carrinho (<strong>{freeTripDiscountItem.nome}</strong>). Baixa 1 un. do estoque, entra R$ 0,00 no caixa/DFC e contabiliza CMV na DRE.
+                                </>
+                              ) : (
+                                <>Selecione pelo menos 1 sabor abaixo para aplicar a cortesia de R$ 0,00.</>
+                              )}
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>

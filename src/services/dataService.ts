@@ -1464,9 +1464,11 @@ export interface NewSalePayload {
   pix_qrcode?: string;
   pix_copia_cola?: string;
   venda_id?: string;
+  resgatar_viagem_gratis?: boolean;
   itens: Array<{
     produto_id: string;
     quantidade: number;
+    preco_unitario?: number;
   }>;
 }
 
@@ -1486,12 +1488,16 @@ export async function createNewSale(
     .filter((i) => i.quantidade > 0 && productMap.has(i.produto_id))
     .map((item) => {
       const prod = productMap.get(item.produto_id)!;
-      const subtotal = Number((prod.preco_venda * item.quantidade).toFixed(2));
+      const unitPrice =
+        typeof item.preco_unitario === "number" && item.preco_unitario >= 0
+          ? item.preco_unitario
+          : prod.preco_venda;
+      const subtotal = Number((unitPrice * item.quantidade).toFixed(2));
       valorTotal = Number((valorTotal + subtotal).toFixed(2));
       return {
         produto_id: prod.id,
         quantidade: item.quantidade,
-        preco_unitario: prod.preco_venda,
+        preco_unitario: unitPrice,
       };
     });
 
@@ -1499,11 +1505,17 @@ export async function createNewSale(
     throw new Error("Não é possível finalizar venda com carrinho vazio. Selecione pelo menos 1 produto.");
   }
 
+  // Agrupa quantidades totais por produto (caso haja item pago + unidade cortesia do mesmo sabor)
+  const qtyByProduct = new Map<string, number>();
+  preparedItems.forEach((item) => {
+    qtyByProduct.set(item.produto_id, (qtyByProduct.get(item.produto_id) || 0) + item.quantidade);
+  });
+
   // Validação Estrita de Estoque: Bloqueia se <= 0 a menos que a empresa permita estoque negativo
   if (!permitirEstoqueNegativo) {
-    for (const item of preparedItems) {
-      const prod = productMap.get(item.produto_id)!;
-      const lote = current.estoqueLotes.find((e) => e.produto_id === item.produto_id);
+    for (const [produtoId, totalQtd] of qtyByProduct.entries()) {
+      const prod = productMap.get(produtoId)!;
+      const lote = current.estoqueLotes.find((e) => e.produto_id === produtoId);
       const estoqueDisponivel = lote ? lote.quantidade_disponivel : 0;
 
       if (estoqueDisponivel <= 0) {
@@ -1511,9 +1523,9 @@ export async function createNewSale(
           `Venda bloqueada: O produto "${prod.nome}" está ESGOTADO (0 un no estoque). Não é permitido vender sem estoque disponível.`
         );
       }
-      if (item.quantidade > estoqueDisponivel) {
+      if (totalQtd > estoqueDisponivel) {
         throw new Error(
-          `Venda bloqueada: Estoque insuficiente para "${prod.nome}". Restam apenas ${estoqueDisponivel} un no estoque, mas foi solicitada a venda de ${item.quantidade} un.`
+          `Venda bloqueada: Estoque insuficiente para "${prod.nome}". Restam apenas ${estoqueDisponivel} un no estoque, mas foi solicitada a venda de ${totalQtd} un.`
         );
       }
     }
@@ -1594,29 +1606,36 @@ export async function createNewSale(
 
       // Salva / atualiza histórico do cliente no CRM com escopo restrito à empresa atual
       if (saleStatus === "concluida" && (payload.cliente_nome || payload.cliente_telefone)) {
-        saveOrUpdateCustomer({
+        const paidItemsForStamps = preparedItems.filter((i) => i.preco_unitario > 0);
+        const updatedCust = saveOrUpdateCustomer({
           empresaId: currentId,
           nome: payload.cliente_nome,
           telefone: payload.cliente_telefone,
           endereco: payload.endereco_entrega?.trim(),
           valorCompra: valorTotal,
-          itens: preparedItems.map((i) => ({
+          resgatarViagemGratis: Boolean(payload.resgatar_viagem_gratis),
+          itens: paidItemsForStamps.map((i) => ({
             produto_nome: productMap.get(i.produto_id)?.nome || "Produto",
             quantidade: i.quantidade,
           })),
         });
+        if (updatedCust) {
+          await saveCustomerToSupabase(updatedCust).catch((err) => {
+            console.warn("Falha ao aguardar sync do Passaporte na nuvem:", err);
+          });
+        }
       }
 
-      // Apenas baixa estoque se a venda estiver concluída imediatamente
+      // Apenas baixa estoque se a venda estiver concluída imediatamente (inclui unidades cortesia!)
       if (saleStatus === "concluida") {
-        for (const item of preparedItems) {
+        for (const [produtoId, totalQtd] of qtyByProduct.entries()) {
           const lote = current.estoqueLotes.find(
-            (e) => e.produto_id === item.produto_id
+            (e) => e.produto_id === produtoId
           );
           if (lote) {
             const novaQtd = permitirEstoqueNegativo
-              ? lote.quantidade_disponivel - item.quantidade
-              : Math.max(0, lote.quantidade_disponivel - item.quantidade);
+              ? lote.quantidade_disponivel - totalQtd
+              : Math.max(0, lote.quantidade_disponivel - totalQtd);
             await supabase
               .from("estoque_lotes")
               .update({
@@ -1658,13 +1677,15 @@ export async function createNewSale(
 
   // Salva / atualiza histórico do cliente no CRM local da empresa ativa
   if (saleStatus === "concluida" && (payload.cliente_nome || payload.cliente_telefone)) {
+    const paidItemsForStamps = preparedItems.filter((i) => i.preco_unitario > 0);
     const updatedCust = saveOrUpdateCustomer({
       empresaId: currentId,
       nome: payload.cliente_nome,
       telefone: payload.cliente_telefone,
       endereco: payload.endereco_entrega?.trim(),
       valorCompra: valorTotal,
-      itens: preparedItems.map((i) => ({
+      resgatarViagemGratis: Boolean(payload.resgatar_viagem_gratis),
+      itens: paidItemsForStamps.map((i) => ({
         produto_nome: productMap.get(i.produto_id)?.nome || "Produto",
         quantidade: i.quantidade,
       })),
@@ -1689,17 +1710,15 @@ export async function createNewSale(
     preco_unitario: i.preco_unitario,
   }));
 
-  // Apenas baixa estoque se a venda estiver concluída
+  // Apenas baixa estoque se a venda estiver concluída (usa qtyByProduct para somar pago + cortesia)
   const estoqueAtualizado =
     saleStatus === "concluida"
       ? current.estoqueLotes.map((lote) => {
-          const soldItem = preparedItems.find(
-            (i) => i.produto_id === lote.produto_id
-          );
-          if (!soldItem) return lote;
+          const totalQtd = qtyByProduct.get(lote.produto_id) || 0;
+          if (!totalQtd) return lote;
           const novaQtd = permitirEstoqueNegativo
-            ? lote.quantidade_disponivel - soldItem.quantidade
-            : Math.max(0, lote.quantidade_disponivel - soldItem.quantidade);
+            ? lote.quantidade_disponivel - totalQtd
+            : Math.max(0, lote.quantidade_disponivel - totalQtd);
           return {
             ...lote,
             quantidade_disponivel: novaQtd,
