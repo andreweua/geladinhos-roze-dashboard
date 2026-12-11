@@ -288,6 +288,11 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
     (o) => o.status === "recebido" || o.status === "preparando" || o.status === "saiu_entrega"
   );
   const activeCount = activeOrders.length;
+  const activeEncomendas = activeOrders.filter(
+    (o) =>
+      String(o.codigo || "").toUpperCase().includes("ENC") ||
+      /ENCOMENDA ESPECIAL/i.test(o.observacoes || "")
+  );
 
   const activeDemandSummary = React.useMemo(() => {
     const demandMap = new Map<string, { produto_id: string; nome: string; pedido: number }>();
@@ -430,6 +435,32 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
         </CardContent>
       </Card>
 
+      {/* Alerta de Notificação para Encomendas Especiais (acima do estoque) */}
+      {activeEncomendas.length > 0 && (
+        <div className="rounded-2xl border-2 border-amber-500 bg-amber-500/15 p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between shadow-sm">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-black text-amber-900 dark:text-amber-200">
+                📣 Você tem {activeEncomendas.length} solicitação(ões) de Encomenda Especial (acima do estoque)!
+              </p>
+              <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+                Um cliente tentou comprar acima do saldo do freezer e enviou encomenda pela vitrine. Verifique abaixo e combine a produção/entrega.
+              </p>
+            </div>
+          </div>
+          {onNavigateToStock && (
+            <Button
+              size="sm"
+              onClick={onNavigateToStock}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0"
+            >
+              Ver Estoque &amp; Produção
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Painel Freezer x Pedidos Online (O que tenho vs. O que produzir) */}
       {activeDemandSummary.length > 0 && (
         <Card className={totalMissingUnits > 0 ? "border-amber-500/50 bg-amber-500/5" : "border-emerald-500/40 bg-emerald-500/5"}>
@@ -551,6 +582,9 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                 const trackUrl = `${storefrontBaseUrl}?acompanhar=${encodeURIComponent(order.id)}`;
                 const pixTxId = String(order.codigo || "").replace(/[^A-Za-z0-9]/g, "");
                 const isPix = order.forma_pagamento.toLowerCase().includes("pix");
+                const isEncomenda =
+                  String(order.codigo || "").toUpperCase().includes("ENC") ||
+                  /ENCOMENDA ESPECIAL/i.test(order.observacoes || "");
                 const cardError = orderActionError[order.id];
                 const waReply = order.cliente_telefone
                   ? `https://wa.me/${order.cliente_telefone.replace(/\D/g, "").replace(/^(?!55)/, "55")}?text=${encodeURIComponent(
@@ -569,6 +603,11 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                           <span className="text-sm font-black text-foreground">
                             Pedido {order.codigo}
                           </span>
+                          {isEncomenda && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-black text-white">
+                              📣 ENCOMENDA ESPECIAL
+                            </span>
+                          )}
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.colorClass}`}
                           >

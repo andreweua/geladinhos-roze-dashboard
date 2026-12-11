@@ -1023,6 +1023,59 @@
     </div>
   </div>
 
+  <!-- MODAL DE ENCOMENDA ESPECIAL (QUANDO EXCEDE O ESTOQUE DE PRONTA-ENTREGA) -->
+  <div class="modal-backdrop" id="encomendaModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📩 Fazer Encomenda Especial</h3>
+        <button type="button" class="close-btn" id="closeEncomendaBtn">✕</button>
+      </div>
+
+      <div
+        id="encomendaNotice"
+        style="background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:12px;padding:12px;font-size:13px;line-height:1.45;margin-bottom:14px;"
+      ></div>
+
+      <form id="encomendaForm">
+        <div class="field">
+          <label>Sabor Selecionado</label>
+          <input type="text" id="encFlavorName" readonly style="background:#F3F4F6;font-weight:700;" />
+        </div>
+
+        <div class="field">
+          <label for="encQty">Quantidade Desejada (un.) *</label>
+          <input type="number" id="encQty" min="1" max="500" required />
+        </div>
+
+        <div class="field">
+          <label for="encClientName">Seu Nome *</label>
+          <input type="text" id="encClientName" required placeholder="Ex: Maria Clara" />
+        </div>
+
+        <div class="field">
+          <label for="encClientPhone">Seu WhatsApp *</label>
+          <input type="tel" id="encClientPhone" required placeholder="(14) 99999-9999" />
+        </div>
+
+        <div class="field">
+          <label for="encWhen">Para quando você precisa? *</label>
+          <input type="text" id="encWhen" required placeholder="Ex: Amanhã às 16h, Sábado para festa..." />
+        </div>
+
+        <div class="field">
+          <label for="encNotes">Observações (outros sabores, entrega, etc.)</label>
+          <textarea id="encNotes" rows="2" placeholder="Opcional..."></textarea>
+        </div>
+
+        <div id="encSuccessMsg" style="display:none;background:#ECFDF5;border:1px solid #10B981;color:#065F46;border-radius:10px;padding:10px;font-size:13px;font-weight:700;margin-bottom:10px;"></div>
+
+        <button type="submit" class="btn btn-gold" style="width:100%;font-size:14px;">
+          📣 Enviar Encomenda &amp; Notificar Administração
+        </button>
+      </form>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://ssmuooziktbhndhqstnl.supabase.co";
     const SUPABASE_KEY = "sb_publishable_2piRGU4-f_xZj8_dq05Taw_wqBI3y1p";
@@ -1468,14 +1521,23 @@
       grid.innerHTML = filtered
         .map((p) => {
           const meta = getFlavorMeta(p.nome);
-          const qty = cart[p.id] || 0;
+          const maxStock = Math.max(0, Number(p.estoque) || 0);
+          const qty = Math.min(cart[p.id] || 0, maxStock);
+          if (qty !== (cart[p.id] || 0)) {
+            if (qty <= 0) delete cart[p.id];
+            else cart[p.id] = qty;
+          }
+
+          // Nunca expõe a quantidade exata do estoque na vitrine
           const badge =
-            p.estoque > 0
-              ? `<span class="badge-stock badge-ok">● Pronta-entrega (${p.estoque} un.)</span>`
-              : `<span class="badge-stock badge-order">⏱ Sob encomenda / Consulte</span>`;
+            maxStock > 0
+              ? `<span class="badge-stock badge-ok">● Pronta-entrega</span>`
+              : `<span class="badge-stock badge-order">⏱ Sob encomenda</span>`;
 
           const actionHtml =
-            qty > 0
+            maxStock <= 0
+              ? `<button type="button" class="btn-add-one" style="background:#D97706;" onclick="openEncomendaModal('${p.id}', 5)">📩 Encomendar</button>`
+              : qty > 0
               ? `<div class="qty-control">
                    <button type="button" class="qty-btn qty-minus" onclick="changeQty('${p.id}', -1)">−</button>
                    <span class="qty-val">${qty}</span>
@@ -1503,8 +1565,133 @@
         .join("");
     }
 
+    let encomendaProduct = null;
+
+    window.openEncomendaModal = function (id, suggestedQty) {
+      const prod = products.find((p) => p.id === id);
+      if (!prod) return;
+      encomendaProduct = prod;
+      const maxStock = Math.max(0, Number(prod.estoque) || 0);
+      const notice = document.getElementById("encomendaNotice");
+      const successBox = document.getElementById("encSuccessMsg");
+      if (successBox) successBox.style.display = "none";
+
+      if (maxStock > 0) {
+        notice.innerHTML =
+          `<strong>⚠️ Limite de pronta-entrega atingido!</strong><br/>` +
+          `O sabor <strong>${prod.nome}</strong> atingiu o limite disponível no freezer para entrega imediata (já mantivemos o máximo disponível no seu carrinho). ` +
+          `Se precisar de mais unidades, faça uma <strong>Encomenda Especial</strong> abaixo — nossa administração será notificada na hora!`;
+      } else {
+        notice.innerHTML =
+          `<strong>📩 Sabor disponível sob encomenda!</strong><br/>` +
+          `No momento <strong>${prod.nome}</strong> está esgotado para pronta-entrega, mas produzimos sob encomenda! Preencha abaixo e notificaremos nossa administração imediatamente.`;
+      }
+
+      document.getElementById("encFlavorName").value = `${prod.nome} (${brl(prod.preco_venda)} un.)`;
+      document.getElementById("encQty").value = String(Math.max(1, suggestedQty || maxStock + 1));
+      document.getElementById("encomendaModal").classList.add("open");
+    };
+
+    document.getElementById("closeEncomendaBtn")?.addEventListener("click", () => {
+      document.getElementById("encomendaModal").classList.remove("open");
+    });
+
+    document.getElementById("encomendaForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!encomendaProduct) return;
+
+      const qty = Math.max(1, parseInt(document.getElementById("encQty").value, 10) || 1);
+      const name = document.getElementById("encClientName").value.trim();
+      const phone = document.getElementById("encClientPhone").value.trim();
+      const whenStr = document.getElementById("encWhen").value.trim();
+      const notes = document.getElementById("encNotes").value.trim();
+      const totalVal = qty * Number(encomendaProduct.preco_venda || 0);
+
+      const now = new Date();
+      const dp = buildDatePrefix();
+      const seq = String((now.getTime() % 900) + 100);
+      const orderId = `enc-${now.getTime()}-${Math.random().toString(36).slice(-4)}`;
+      const orderCode = `#ENC-${dp}-${seq}`;
+      const obsFull = `[ENCOMENDA ESPECIAL - ACIMA DO ESTOQUE] Para: ${whenStr}${notes ? " | Obs: " + notes : ""}`;
+
+      // Envia notificação imediata para o Admin na fila pedidos_online
+      try {
+        await sbFetch("pedidos_online", {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            id: orderId,
+            codigo: orderCode,
+            empresa_id: storeInfo.id,
+            cliente_nome: name,
+            cliente_telefone: phone || null,
+            modalidade: "retirada",
+            endereco: null,
+            forma_pagamento: "Encomenda (A combinar)",
+            itens: [
+              {
+                produto_id: encomendaProduct.id,
+                nome: encomendaProduct.nome,
+                quantidade: qty,
+                preco_unitario: encomendaProduct.preco_venda,
+                subtotal: totalVal
+              }
+            ],
+            subtotal: totalVal,
+            taxa_entrega: 0,
+            total: totalVal,
+            observacoes: obsFull,
+            status: "recebido",
+            pix_copia_cola: null
+          })
+        });
+      } catch (err) {
+        console.warn("Erro ao registrar encomenda no Supabase:", err);
+      }
+
+      const successBox = document.getElementById("encSuccessMsg");
+      if (successBox) {
+        successBox.textContent = `✅ Encomenda ${orderCode} enviada! Nossa administração já recebeu a notificação no painel.`;
+        successBox.style.display = "block";
+      }
+
+      const msgLines = [
+        `📣 *SOLICITAÇÃO DE ENCOMENDA ESPECIAL ${orderCode}*`,
+        `🚂 *${storeInfo.nome.toUpperCase()}* (${storeInfo.cidade})`,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `👤 Cliente: *${name}*`,
+        `📱 WhatsApp: ${phone}`,
+        `📅 Para quando: *${whenStr}*`,
+        `🍧 Sabor: *${qty}x ${encomendaProduct.nome}*`,
+        `💰 Valor estimado: *${brl(totalVal)}*`,
+        notes ? `📝 Observações: ${notes}` : null,
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `_Notificação registrada automaticamente no Painel Administrativo._`
+      ].filter(Boolean);
+
+      const url = `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(msgLines.join("\n"))}`;
+      window.open(url, "_blank");
+    });
+
     window.changeQty = function (id, delta) {
-      const next = (cart[id] || 0) + delta;
+      const prod = products.find((p) => p.id === id);
+      const maxStock = prod ? Math.max(0, Number(prod.estoque) || 0) : 0;
+      const currentQty = cart[id] || 0;
+      const next = currentQty + delta;
+
+      if (delta > 0 && next > maxStock) {
+        // Trava no limite disponível do estoque e abre opção de Encomenda Especial
+        if (maxStock > 0) {
+          cart[id] = maxStock;
+        } else {
+          delete cart[id];
+        }
+        renderMenu();
+        updateCartBar();
+        window.openEncomendaModal(id, next);
+        return;
+      }
+
       if (next <= 0) delete cart[id];
       else cart[id] = next;
       renderMenu();

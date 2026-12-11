@@ -455,7 +455,6 @@ export async function saveCustomerToSupabase(customer: ClienteRecorrente): Promi
       ciclos_completos: customer.ciclos_completos || 0,
       total_selos_historico: customer.total_selos_historico || 0,
       recompensas_disponiveis: customer.recompensas_disponiveis || 0,
-      atualizado_em: new Date().toISOString(),
     };
 
     const { error } = await supabase

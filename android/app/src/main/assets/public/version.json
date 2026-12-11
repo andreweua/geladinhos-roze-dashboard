@@ -1,10 +1,9 @@
 {
-  "version": "3.9.1",
-  "build": 2026121101,
-  "releaseDate": "2026-12-11T01:28:00.000Z",
+  "version": "3.9.2",
+  "build": 2026121102,
+  "releaseDate": "2026-12-11T01:48:00.000Z",
   "features": [
-    "Código de pedido padronizado Data+Sequencial (#DDMM-001) unificado com o TXID oficial do Pix BACEN (DDMM001) no extrato do banco + botão Confirmar Pix Recebido no PDV",
-    "Consulta ao vivo de selos do Passaporte da Estrada Real direto na vitrine pelo número de WhatsApp do cliente",
-    "Painel Freezer x Pedidos Online em Andamento (o que tenho vs. o que falta produzir) e alerta claro de estoque insuficiente ao concluir pedido no PDV"
+    "Vitrine Digital: quantidade exata do estoque ocultada na vitrine; carrinho trava automaticamente no limite do freezer e abre opção de Encomenda Especial com notificação imediata para o Admin",
+    "Correção crítica na sincronização em nuvem do Passaporte da Estrada Real (clientes_fidelidade): removida coluna inexistente atualizado_em que bloqueava o upsert com HTTP 400 e garantido await na conclusão da venda"
   ]
 }

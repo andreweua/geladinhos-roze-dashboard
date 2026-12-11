@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.9.2] - 2026-12-11
+
+### Corrigido & Adicionado (Trava de Estoque + Encomenda na Vitrine & Sync em Nuvem do Passaporte)
+- **Vitrine Digital — Estoque Oculto + Trava no Carrinho + Encomenda Especial (`public/estacao-da-ro.html`, `src/components/OnlineOrdersSection.tsx`)**:
+  - Removida a exibição da quantidade exata de unidades no freezer dos cards da vitrine (exibe apenas `● Pronta-entrega` ou `⏱ Sob encomenda`).
+  - Ao adicionar no carrinho acima do saldo real do freezer, o carrinho trava automaticamente no limite disponível e abre o modal **Fazer Encomenda Especial**, que registra a solicitação em `pedidos_online` (`#ENC-DDMM-XXX`) com **notificação destacada para o Administrador** + envio organizado no WhatsApp.
+- **Correção Crítica — Sincronização do Passaporte na Nuvem (`src/services/customerService.ts`, `src/services/dataService.ts`)**:
+  - Removida a coluna `atualizado_em` do payload de upsert em `clientes_fidelidade` (que causava erro HTTP 400 silencioso no Supabase e impedia os selos do Passaporte de subirem para a nuvem).
+  - Adicionado `await saveCustomerToSupabase(updatedCust)` dentro de `createSale()` garantindo que os selos do Passaporte sejam gravados na nuvem antes de finalizar a venda.
+- Versão `v3.9.2` (Build `2026121102`, Android `versionCode 77`).
+
+---
+
 ## [3.9.1] - 2026-12-11
 
 ### Adicionado & Melhorado (Identificação Pix no Extrato, Consulta Passaporte & Freezer vs. Pedidos Online)

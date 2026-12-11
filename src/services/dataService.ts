@@ -12,7 +12,7 @@ import {
   Produto,
   Venda,
 } from "@/types/dashboard";
-import { saveOrUpdateCustomer } from "@/services/customerService";
+import { saveCustomerToSupabase, saveOrUpdateCustomer } from "@/services/customerService";
 import { purgeCompanyEverywhere } from "@/services/purgeService";
 
 // Converte valor do banco para número preservando 0 legítimo; usa fallback só se ausente/inválido
@@ -1668,6 +1668,12 @@ export async function createNewSale(
     if (updatedCust) {
       novaVenda.selos_fidelidade = updatedCust.selos_atuais;
       novaVenda.recompensas_fidelidade = updatedCust.recompensas_disponiveis;
+      // Garante persistência imediata do Passaporte na nuvem antes de concluir a venda
+      try {
+        await saveCustomerToSupabase(updatedCust);
+      } catch (err) {
+        console.warn("Falha ao aguardar sync do Passaporte na nuvem:", err);
+      }
     }
   }
 
