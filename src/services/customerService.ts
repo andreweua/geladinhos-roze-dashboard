@@ -433,6 +433,94 @@ export function saveOrUpdateCustomer(params: {
 }
 
 /**
+ * Estorna os selos do Passaporte da Estrada Real e os totais do cliente
+ * quando uma venda concluída é cancelada/estornada (local + Supabase).
+ */
+export async function revertCustomerSaleStamp(params: {
+  empresaId?: string;
+  nome?: string;
+  telefone?: string;
+  valorCompra: number;
+  quantidadeGeladinhos: number;
+}): Promise<ClienteRecorrente | null> {
+  const empresaId = params.empresaId || getActiveCompanyId();
+  const cleanPhone = (params.telefone || "").replace(/\D/g, "");
+  const rawName = (params.nome || "").trim();
+
+  if (cleanPhone.length < 8 && !rawName) return null;
+
+  const customerId =
+    cleanPhone.length >= 8
+      ? cleanPhone
+      : `name:${rawName.toLowerCase().replace(/\s+/g, "_")}`;
+
+  const all = getRegisteredCustomers(empresaId);
+  const existingIdx = all.findIndex(
+    (c) =>
+      c.telefone === customerId ||
+      (cleanPhone.length >= 8 && c.telefone.replace(/\D/g, "").endsWith(cleanPhone.slice(-8))) ||
+      (rawName && c.nome.toLowerCase() === rawName.toLowerCase())
+  );
+
+  if (existingIdx === -1) return null;
+
+  const existing = all[existingIdx];
+  const qtdEstorno = Math.max(1, Number(params.quantidadeGeladinhos) || 1);
+
+  const newTotalPedidos = Math.max(0, (existing.totalPedidos || 0) - 1);
+  const newTotalGasto = Math.max(0, Number(((existing.totalGasto || 0) - (params.valorCompra || 0)).toFixed(2)));
+  const newTicketMedio = newTotalPedidos > 0 ? Number((newTotalGasto / newTotalPedidos).toFixed(2)) : 0;
+
+  const prevTotalHistorico = Number(existing.total_selos_historico) || Number(existing.selos_atuais) || 0;
+  const novoTotalHistorico = Math.max(0, prevTotalHistorico - qtdEstorno);
+
+  // Recalcula selos atuais e ciclos removendo exatamente os selos ganhos na venda estornada
+  const prevSelosAtuais = Number(existing.selos_atuais) || 0;
+  const prevCiclos = Number(existing.ciclos_completos) || 0;
+  const prevRecompensas = Number(existing.recompensas_disponiveis) || 0;
+
+  let novosSelosAtuais = prevSelosAtuais - qtdEstorno;
+  let ciclosRemovidos = 0;
+  while (novosSelosAtuais < 0 && prevCiclos - ciclosRemovidos > 0) {
+    novosSelosAtuais += 10;
+    ciclosRemovidos += 1;
+  }
+  novosSelosAtuais = Math.max(0, novosSelosAtuais);
+
+  const novosCiclosCompletos = Math.max(0, prevCiclos - ciclosRemovidos);
+  const novasRecompensas = Math.max(0, prevRecompensas - ciclosRemovidos);
+
+  const updatedCustomer: ClienteRecorrente = {
+    ...existing,
+    empresaId,
+    totalPedidos: newTotalPedidos,
+    totalGasto: newTotalGasto,
+    ticketMedio: newTicketMedio,
+    selos_atuais: novosSelosAtuais,
+    ciclos_completos: novosCiclosCompletos,
+    total_selos_historico: novoTotalHistorico,
+    recompensas_disponiveis: novasRecompensas,
+  };
+
+  all[existingIdx] = updatedCustomer;
+
+  try {
+    const key = getCompanyCustomersStorageKey(empresaId);
+    localStorage.setItem(key, JSON.stringify(all.slice(0, 300)));
+  } catch (err) {
+    console.warn(`Erro ao atualizar estorno do Passaporte local (${empresaId}):`, err);
+  }
+
+  if (checkIsSupabaseConfigured() && supabase) {
+    await saveCustomerToSupabase(updatedCustomer).catch((err) => {
+      console.warn("Erro ao sincronizar estorno do Passaporte no Supabase:", err);
+    });
+  }
+
+  return updatedCustomer;
+}
+
+/**
  * Envia ou atualiza um cliente individual no Supabase (Upsert).
  */
 export async function saveCustomerToSupabase(customer: ClienteRecorrente): Promise<boolean> {

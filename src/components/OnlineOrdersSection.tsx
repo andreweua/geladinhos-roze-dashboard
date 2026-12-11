@@ -197,6 +197,17 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
       return next;
     });
 
+    // Exige confirmação do Pix antes de lançar no PDV e carimbar o Passaporte
+    const isPixOrder = order.forma_pagamento.toLowerCase().includes("pix");
+    if (isPixOrder && !order.pix_confirmado) {
+      const txCode = String(order.codigo || "").replace(/[^A-Za-z0-9]/g, "");
+      setOrderActionError((prev) => ({
+        ...prev,
+        [order.id]: `Confirme primeiro o recebimento do Pix no extrato (ID ${txCode || order.codigo}) clicando em "Confirmar Pix Recebido" antes de concluir no PDV e carimbar o Passaporte!`,
+      }));
+      return;
+    }
+
     // Verifica estoque disponível no freezer antes de tentar lançar no PDV
     const missingItems = order.itens
       .map((it) => {

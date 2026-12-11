@@ -12,7 +12,11 @@ import {
   Produto,
   Venda,
 } from "@/types/dashboard";
-import { saveCustomerToSupabase, saveOrUpdateCustomer } from "@/services/customerService";
+import {
+  revertCustomerSaleStamp,
+  saveCustomerToSupabase,
+  saveOrUpdateCustomer,
+} from "@/services/customerService";
 import { purgeCompanyEverywhere } from "@/services/purgeService";
 
 // Converte valor do banco para número preservando 0 legítimo; usa fallback só se ausente/inválido
@@ -1766,6 +1770,25 @@ export async function completePendingSale(
     lastSyncedAt: nowIso,
   };
 
+  // Carimba o Passaporte somente após a confirmação do pagamento pendente
+  if (venda.cliente_telefone || venda.cliente_nome) {
+    const productMap = new Map(current.produtos.map((p) => [p.id, p]));
+    const updatedCust = saveOrUpdateCustomer({
+      empresaId: venda.empresaId || getActiveCompanyId(),
+      nome: venda.cliente_nome,
+      telefone: venda.cliente_telefone,
+      endereco: venda.endereco_entrega,
+      valorCompra: venda.valor_total,
+      itens: itensDaVenda.map((i) => ({
+        produto_nome: productMap.get(i.produto_id)?.nome || "Produto",
+        quantidade: i.quantidade,
+      })),
+    });
+    if (updatedCust) {
+      await saveCustomerToSupabase(updatedCust).catch(() => {});
+    }
+  }
+
   saveLocalSnapshot(updatedSnapshot);
   return updatedSnapshot;
 }
@@ -1783,6 +1806,10 @@ export async function cancelOrRefundSale(
 ): Promise<DashboardDataSnapshot> {
   const current = await fetchDashboardData();
   const nowIso = new Date().toISOString();
+  const vendaAlvo = current.vendas.find((v) => v.id === vendaId);
+  const eraConcluidaAlvo = vendaAlvo?.status === "concluida";
+  const itensAlvo = current.itensVenda.filter((i) => i.venda_id === vendaId);
+  const qtdGeladinhosEstorno = itensAlvo.reduce((acc, i) => acc + (Number(i.quantidade) || 0), 0);
 
   if (current.source === "supabase" && supabase) {
     await supabase
@@ -1817,6 +1844,17 @@ export async function cancelOrRefundSale(
           }
         }
       }
+    }
+
+    // Estorna automaticamente os selos do Passaporte da Estrada Real na nuvem + local
+    if (eraConcluidaAlvo && vendaAlvo && (vendaAlvo.cliente_telefone || vendaAlvo.cliente_nome)) {
+      await revertCustomerSaleStamp({
+        empresaId: vendaAlvo.empresaId || getActiveCompanyId(),
+        nome: vendaAlvo.cliente_nome,
+        telefone: vendaAlvo.cliente_telefone,
+        valorCompra: vendaAlvo.valor_total,
+        quantidadeGeladinhos: qtdGeladinhosEstorno || 1,
+      });
     }
 
     return fetchDashboardData();
@@ -1857,6 +1895,19 @@ export async function cancelOrRefundSale(
     estoqueLotes: estoqueAtualizado,
     lastSyncedAt: nowIso,
   };
+
+  // Estorna automaticamente os selos do Passaporte quando a venda concluída é cancelada/estornada
+  if (eraConcluida && (venda.cliente_telefone || venda.cliente_nome)) {
+    const itensCancelados = current.itensVenda.filter((i) => i.venda_id === venda.id);
+    const qtdEstorno = itensCancelados.reduce((acc, i) => acc + (Number(i.quantidade) || 0), 0);
+    await revertCustomerSaleStamp({
+      empresaId: venda.empresaId || getActiveCompanyId(),
+      nome: venda.cliente_nome,
+      telefone: venda.cliente_telefone,
+      valorCompra: venda.valor_total,
+      quantidadeGeladinhos: qtdEstorno || 1,
+    });
+  }
 
   saveLocalSnapshot(updatedSnapshot);
   return updatedSnapshot;

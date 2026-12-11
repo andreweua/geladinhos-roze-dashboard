@@ -7,6 +7,18 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.9.3] - 2026-12-11
+
+### Adicionado & Corrigido (Blindagem do Passaporte: Pagamento Confirmado & Estorno Automático)
+- **Estorno Automático de Selos do Passaporte (`src/services/customerService.ts`, `src/services/dataService.ts`)**:
+  - Ao cancelar ou estornar uma venda concluída (`cancelOrRefundSale`), os selos ganhos naquela venda (incluindo ciclos/cortesias completados por ela) e os totais do cliente são revertidos automaticamente tanto localmente quanto na nuvem (`clientes_fidelidade`).
+- **Carimbo Somente Após Pagamento Confirmado (`src/components/OnlineOrdersSection.tsx`, `src/services/dataService.ts`)**:
+  - Pedidos online via **Pix** exigem clicar em **Confirmar Pix Recebido** antes de liberar o botão **Concluir & Lançar no PDV** (que carimba o Passaporte).
+  - Vendas pendentes (`completePendingSale`) só carimbam o Passaporte no momento da liquidação do pagamento.
+- Versão `v3.9.3` (Build `2026121103`, Android `versionCode 78`).
+
+---
+
 ## [3.9.2] - 2026-12-11
 
 ### Corrigido & Adicionado (Trava de Estoque + Encomenda na Vitrine & Sync em Nuvem do Passaporte)
