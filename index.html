@@ -2,6 +2,21 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var h = window.location.hostname.toLowerCase();
+        var p = window.location.pathname;
+        var q = window.location.search || "";
+        if (
+          (h === "estacaodaro.com.br" || h === "www.estacaodaro.com.br") &&
+          (p === "/" || p === "/index.html") &&
+          q.indexOf("admin") === -1 &&
+          q.indexOf("recibo") === -1
+        ) {
+          window.location.replace("/estacao-da-ro" + q + window.location.hash);
+        }
+      })();
+    </script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"
