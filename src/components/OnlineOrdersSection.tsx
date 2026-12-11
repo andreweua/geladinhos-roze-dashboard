@@ -14,8 +14,12 @@ import {
   Save,
   MessageCircle,
   ShoppingBag,
+  AlertTriangle,
+  Package,
+  QrCode,
 } from "lucide-react";
 import {
+  confirmOnlineOrderPix,
   fetchOnlineOrders,
   fetchStorefrontConfig,
   loadLocalStorefrontConfig,
@@ -30,11 +34,13 @@ import { formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
 import { NewSalePayload } from "@/services/dataService";
-import { PaymentMethod } from "@/types/dashboard";
+import { EstoquePorProduto, PaymentMethod } from "@/types/dashboard";
 
 interface OnlineOrdersSectionProps {
   empresaId: string;
   empresaNome: string;
+  inventoryByFlavor?: EstoquePorProduto[];
+  onNavigateToStock?: () => void;
   onConvertOrderToSale?: (payload: NewSalePayload) => Promise<void>;
 }
 
@@ -72,12 +78,23 @@ const STATUS_META: Record<
 export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
   empresaId,
   empresaNome,
+  inventoryByFlavor = [],
+  onNavigateToStock,
   onConvertOrderToSale,
 }) => {
   const [orders, setOrders] = useState<OnlineOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [orderActionError, setOrderActionError] = useState<Record<string, string>>({});
   const [filterStatus, setFilterStatus] = useState<"ativos" | "todos" | "entregue">("ativos");
+
+  const stockMap = React.useMemo(() => {
+    const map = new Map<string, number>();
+    inventoryByFlavor.forEach((item) => {
+      map.set(item.produto_id, Number(item.quantidade_disponivel) || 0);
+    });
+    return map;
+  }, [inventoryByFlavor]);
 
   const [storeCfg, setStoreCfg] = useState<StorefrontConfig>(() =>
     loadLocalStorefrontConfig(empresaId)
@@ -156,9 +173,50 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
     }
   };
 
+  const handleTogglePixConfirm = async (order: OnlineOrder) => {
+    const nextVal = !order.pix_confirmado;
+    setBusyOrderId(order.id);
+    try {
+      await confirmOnlineOrderPix(order.id, nextVal, empresaId);
+      setOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, pix_confirmado: nextVal } : o))
+      );
+    } finally {
+      setBusyOrderId(null);
+    }
+  };
+
   const handleConvertToPdv = async (order: OnlineOrder) => {
     if (!onConvertOrderToSale) return;
     if (order.convertido_pdv) return;
+
+    // Limpa erro anterior deste pedido
+    setOrderActionError((prev) => {
+      const next = { ...prev };
+      delete next[order.id];
+      return next;
+    });
+
+    // Verifica estoque disponível no freezer antes de tentar lançar no PDV
+    const missingItems = order.itens
+      .map((it) => {
+        const available = stockMap.get(it.produto_id) ?? 0;
+        const falta = Math.max(0, it.quantidade - available);
+        return { ...it, available, falta };
+      })
+      .filter((it) => it.falta > 0);
+
+    if (missingItems.length > 0) {
+      const resumoFalta = missingItems
+        .map((it) => `${it.falta}x ${it.nome} (${it.available} no freezer)`)
+        .join(", ");
+      setOrderActionError((prev) => ({
+        ...prev,
+        [order.id]: `Estoque insuficiente no freezer para lançar no PDV! Falta produzir/dar entrada em: ${resumoFalta}.`,
+      }));
+      return;
+    }
+
     setBusyOrderId(order.id);
     try {
       const mapPay = (raw: string): PaymentMethod => {
@@ -191,6 +249,13 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
           o.id === order.id ? { ...o, status: "entregue", convertido_pdv: true } : o
         )
       );
+    } catch (err: any) {
+      setOrderActionError((prev) => ({
+        ...prev,
+        [order.id]:
+          err?.message ||
+          "Não foi possível finalizar no PDV. Verifique se há estoque disponível ou caixa aberto.",
+      }));
     } finally {
       setBusyOrderId(null);
     }
@@ -219,9 +284,35 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
     return true;
   });
 
-  const activeCount = orders.filter(
+  const activeOrders = orders.filter(
     (o) => o.status === "recebido" || o.status === "preparando" || o.status === "saiu_entrega"
-  ).length;
+  );
+  const activeCount = activeOrders.length;
+
+  const activeDemandSummary = React.useMemo(() => {
+    const demandMap = new Map<string, { produto_id: string; nome: string; pedido: number }>();
+    activeOrders.forEach((ord) => {
+      ord.itens.forEach((it) => {
+        const cur = demandMap.get(it.produto_id) || {
+          produto_id: it.produto_id,
+          nome: it.nome,
+          pedido: 0,
+        };
+        cur.pedido += Number(it.quantidade) || 0;
+        demandMap.set(it.produto_id, cur);
+      });
+    });
+
+    return Array.from(demandMap.values())
+      .map((row) => {
+        const freezer = stockMap.get(row.produto_id) ?? 0;
+        const falta = Math.max(0, row.pedido - freezer);
+        return { ...row, freezer, falta };
+      })
+      .sort((a, b) => b.falta - a.falta || b.pedido - a.pedido);
+  }, [activeOrders, stockMap]);
+
+  const totalMissingUnits = activeDemandSummary.reduce((acc, r) => acc + r.falta, 0);
 
   return (
     <section id="secao-pedidos-online" className="space-y-6">
@@ -339,6 +430,75 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
         </CardContent>
       </Card>
 
+      {/* Painel Freezer x Pedidos Online (O que tenho vs. O que produzir) */}
+      {activeDemandSummary.length > 0 && (
+        <Card className={totalMissingUnits > 0 ? "border-amber-500/50 bg-amber-500/5" : "border-emerald-500/40 bg-emerald-500/5"}>
+          <CardHeader className="pb-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="text-base flex items-center gap-2">
+                  {totalMissingUnits > 0 ? (
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                  ) : (
+                    <Package className="h-4 w-4 text-emerald-600" />
+                  )}
+                  <span>
+                    Freezer × Pedidos Online em Andamento
+                    {totalMissingUnits > 0
+                      ? ` — Falta produzir ${totalMissingUnits} un.`
+                      : " — Estoque suficiente no freezer"}
+                  </span>
+                </CardTitle>
+                <CardDescription>
+                  Comparativo automático entre o total pedido no site e o saldo atual do freezer para você saber exatamente o que produzir antes de lançar no PDV.
+                </CardDescription>
+              </div>
+              {onNavigateToStock && (
+                <Button
+                  size="sm"
+                  variant={totalMissingUnits > 0 ? "default" : "outline"}
+                  onClick={onNavigateToStock}
+                  className="gap-1.5 font-bold shrink-0"
+                >
+                  <Package className="h-3.5 w-3.5" />
+                  <span>Ir p/ Estoque &amp; Produção</span>
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {activeDemandSummary.map((row) => (
+                <div
+                  key={row.produto_id}
+                  className={`flex items-center justify-between rounded-xl border p-2.5 text-xs ${
+                    row.falta > 0
+                      ? "border-rose-500/40 bg-rose-500/10"
+                      : "border-emerald-500/30 bg-background/70"
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="font-bold text-foreground truncate">{row.nome}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Pedido: <strong>{row.pedido} un.</strong> • Freezer: <strong>{row.freezer} un.</strong>
+                    </p>
+                  </div>
+                  {row.falta > 0 ? (
+                    <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-black text-white">
+                      Produzir +{row.falta}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-bold">
+                      ✓ OK
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Fila de Pedidos Online */}
       <Card>
         <CardHeader className="pb-3">
@@ -389,6 +549,9 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
               {filteredOrders.map((order) => {
                 const meta = STATUS_META[order.status] || STATUS_META.recebido;
                 const trackUrl = `${storefrontBaseUrl}?acompanhar=${encodeURIComponent(order.id)}`;
+                const pixTxId = String(order.codigo || "").replace(/[^A-Za-z0-9]/g, "");
+                const isPix = order.forma_pagamento.toLowerCase().includes("pix");
+                const cardError = orderActionError[order.id];
                 const waReply = order.cliente_telefone
                   ? `https://wa.me/${order.cliente_telefone.replace(/\D/g, "").replace(/^(?!55)/, "55")}?text=${encodeURIComponent(
                       `Olá ${order.cliente_nome}! Atualizamos o status do seu pedido ${order.codigo} na ${empresaNome} para: *${meta.label}*.\n\nAcompanhe ao vivo: ${trackUrl}`
@@ -412,6 +575,20 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                             {meta.icon}
                             {meta.label}
                           </span>
+                          {isPix && pixTxId && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+                                order.pix_confirmado
+                                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                  : "border-teal-500/40 bg-teal-500/10 text-teal-700 dark:text-teal-300"
+                              }`}
+                            >
+                              <QrCode className="h-3 w-3" />
+                              {order.pix_confirmado
+                                ? `Pix Confirmado • ID ${pixTxId}`
+                                : `ID Pix Extrato: ${pixTxId}`}
+                            </span>
+                          )}
                           {order.convertido_pdv && (
                             <Badge variant="success">✓ Lançado no PDV/DRE</Badge>
                           )}
@@ -449,15 +626,32 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-secondary/40 p-2.5 text-xs space-y-1">
-                      {order.itens.map((it, idx) => (
-                        <div key={idx} className="flex justify-between">
-                          <span>
-                            <strong>{it.quantidade}x</strong> {it.nome}
-                          </span>
-                          <span className="font-semibold">{formatCurrency(it.subtotal)}</span>
-                        </div>
-                      ))}
+                    <div className="rounded-xl bg-secondary/40 p-2.5 text-xs space-y-1.5">
+                      {order.itens.map((it, idx) => {
+                        const available = stockMap.get(it.produto_id) ?? 0;
+                        const missing = Math.max(0, it.quantidade - available);
+                        return (
+                          <div key={idx} className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span>
+                                <strong>{it.quantidade}x</strong> {it.nome}
+                              </span>
+                              {!order.convertido_pdv && order.status !== "entregue" && order.status !== "cancelado" && (
+                                missing > 0 ? (
+                                  <span className="rounded-md bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                                    ⚠️ Falta produzir {missing} ({available} no freezer)
+                                  </span>
+                                ) : (
+                                  <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                    ✓ {available} no freezer
+                                  </span>
+                                )
+                              )}
+                            </span>
+                            <span className="font-semibold">{formatCurrency(it.subtotal)}</span>
+                          </div>
+                        );
+                      })}
                       {order.observacoes && (
                         <p className="pt-1 border-t border-border/60 text-muted-foreground italic">
                           Obs: {order.observacoes}
@@ -465,7 +659,42 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                       )}
                     </div>
 
+                    {cardError && (
+                      <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                          <span className="font-semibold">{cardError}</span>
+                        </div>
+                        {onNavigateToStock && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={onNavigateToStock}
+                            className="shrink-0 border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-500/15 font-bold"
+                          >
+                            Ir p/ Estoque
+                          </Button>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {isPix && order.status !== "cancelado" && (
+                        <Button
+                          size="sm"
+                          variant={order.pix_confirmado ? "outline" : "default"}
+                          disabled={busyOrderId === order.id}
+                          onClick={() => handleTogglePixConfirm(order)}
+                          className={
+                            order.pix_confirmado
+                              ? "gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-bold"
+                              : "gap-1.5 bg-teal-600 text-white hover:bg-teal-700 font-bold"
+                          }
+                        >
+                          <QrCode className="h-3.5 w-3.5" />
+                          <span>{order.pix_confirmado ? "✓ Pix Confirmado" : "Confirmar Pix Recebido"}</span>
+                        </Button>
+                      )}
                       {order.status === "recebido" && (
                         <Button
                           size="sm"

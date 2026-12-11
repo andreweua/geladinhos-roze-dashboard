@@ -1,7 +1,7 @@
 // Service Worker - PereiraLabs Foods PWA
-// Versão do Cache sincronizada com o Build OTA v3.9.0
-const APP_VERSION = "3.9.0";
-const CACHE_NAME = `pereiralabs-pwa-v${APP_VERSION.replace(/\./g, "-")}-build-2026121001`;
+// Versão do Cache sincronizada com o Build OTA v3.9.1
+const APP_VERSION = "3.9.1";
+const CACHE_NAME = `pereiralabs-pwa-v${APP_VERSION.replace(/\./g, "-")}-build-2026121101`;
 
 const PRECACHE_ASSETS = [
   "./",

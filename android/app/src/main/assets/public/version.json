@@ -1,10 +1,10 @@
 {
-  "version": "3.9.0",
-  "build": 2026121001,
-  "releaseDate": "2026-12-10T18:55:00.000Z",
+  "version": "3.9.1",
+  "build": 2026121101,
+  "releaseDate": "2026-12-11T01:28:00.000Z",
   "features": [
-    "Novo módulo Pedidos Online & Controle da Vitrine integrado ao PDV: receba pedidos do site em tempo real, altere status (Recebido -> Separando -> Saiu p/ Entrega -> Entregue) e converta em venda no PDV/DRE com 1 clique",
-    "Vitrine Digital Multi-Filial (Matriz Jaú-SP + Filial Três Pontas-MG) pronta para domínio próprio www.estacaodaro.com.br via Cloudflare Pages",
-    "Acompanhamento de Pedido em Tempo Real para o cliente (?acompanhar=ID), taxa de entrega automática por unidade, Pix BACEN QR Code/Copia-e-Cola e cupom organizado para WhatsApp"
+    "CÃ³digo de pedido padronizado Data+Sequencial (#DDMM-001) unificado com o TXID oficial do Pix BACEN (DDMM001) no extrato do banco + botÃ£o Confirmar Pix Recebido no PDV",
+    "Consulta ao vivo de selos do Passaporte da Estrada Real direto na vitrine pelo nÃºmero de WhatsApp do cliente",
+    "Painel Freezer x Pedidos Online em Andamento (o que tenho vs. o que falta produzir) e alerta claro de estoque insuficiente ao concluir pedido no PDV"
   ]
 }

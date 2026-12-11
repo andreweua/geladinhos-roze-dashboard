@@ -1553,6 +1553,11 @@ export function App() {
                       key={`online-${activeCompany.id}`}
                       empresaId={activeCompany.id}
                       empresaNome={activeCompany.nome}
+                      inventoryByFlavor={analytics.inventoryByFlavor}
+                      onNavigateToStock={() => {
+                        setActiveSection("gestao");
+                        setGestaoSubTab("auditoria");
+                      }}
                       onConvertOrderToSale={handleSubmitSale}
                     />
                   )}
@@ -1602,6 +1607,11 @@ export function App() {
                   key={`online-page-${activeCompany.id}`}
                   empresaId={activeCompany.id}
                   empresaNome={activeCompany.nome}
+                  inventoryByFlavor={analytics.inventoryByFlavor}
+                  onNavigateToStock={() => {
+                    setActiveSection("gestao");
+                    setGestaoSubTab("auditoria");
+                  }}
                   onConvertOrderToSale={handleSubmitSale}
                 />
               )}

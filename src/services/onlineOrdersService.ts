@@ -33,9 +33,33 @@ export interface OnlineOrder {
   observacoes?: string;
   status: OnlineOrderStatus;
   pix_copia_cola?: string;
+  pix_confirmado?: boolean;
   convertido_pdv?: boolean;
   created_at: string;
   updated_at: string;
+}
+
+function getPixConfirmedStorageKey(empresaId: string): string {
+  return `${BRAND_CONFIG.storagePrefix}_online_pix_confirmed_${empresaId}_v1`;
+}
+
+function getLocalPixConfirmedMap(empresaId: string): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(getPixConfirmedStorageKey(empresaId));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function setLocalPixConfirmed(empresaId: string, orderId: string, confirmed: boolean): void {
+  try {
+    const map = getLocalPixConfirmedMap(empresaId);
+    map[orderId] = confirmed;
+    localStorage.setItem(getPixConfirmedStorageKey(empresaId), JSON.stringify(map));
+  } catch {
+    // ignore
+  }
 }
 
 export interface StorefrontConfig {
@@ -155,6 +179,7 @@ export async function fetchOnlineOrders(
       return { orders: [], error: error.message };
     }
 
+    const localPixMap = getLocalPixConfirmedMap(id);
     const orders: OnlineOrder[] = (data || []).map((r: any) => ({
       id: String(r.id),
       codigo: String(r.codigo || "#00000"),
@@ -171,6 +196,7 @@ export async function fetchOnlineOrders(
       observacoes: r.observacoes || undefined,
       status: (r.status || "recebido") as OnlineOrderStatus,
       pix_copia_cola: r.pix_copia_cola || undefined,
+      pix_confirmado: Boolean(r.pix_confirmado) || Boolean(localPixMap[String(r.id)]),
       convertido_pdv: Boolean(r.convertido_pdv),
       created_at: String(r.created_at || new Date().toISOString()),
       updated_at: String(r.updated_at || new Date().toISOString()),
@@ -179,6 +205,38 @@ export async function fetchOnlineOrders(
     return { orders };
   } catch (err: any) {
     return { orders: [], error: err?.message || String(err) };
+  }
+}
+
+export async function confirmOnlineOrderPix(
+  orderId: string,
+  confirmed: boolean,
+  empresaId?: string
+): Promise<{ ok: boolean; error?: string }> {
+  const id = empresaId || getActiveCompanyId();
+  setLocalPixConfirmed(id, orderId, confirmed);
+
+  if (!checkIsSupabaseConfigured() || !supabase) {
+    return { ok: true };
+  }
+
+  try {
+    const { error } = await supabase
+      .from("pedidos_online")
+      .update({
+        pix_confirmado: confirmed,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", orderId)
+      .eq("empresa_id", id);
+
+    // Se a coluna pix_confirmado ainda não foi adicionada no banco, o cache local já garantiu a marcação
+    if (error && !/pix_confirmado/i.test(error.message)) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: true };
   }
 }
 

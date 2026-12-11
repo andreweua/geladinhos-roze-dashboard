@@ -33,10 +33,14 @@ CREATE TABLE IF NOT EXISTS public.pedidos_online (
   observacoes TEXT,
   status TEXT NOT NULL DEFAULT 'recebido', -- 'recebido' | 'preparando' | 'saiu_entrega' | 'entregue' | 'cancelado'
   pix_copia_cola TEXT,
+  pix_confirmado BOOLEAN NOT NULL DEFAULT FALSE,
   convertido_pdv BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE IF EXISTS public.pedidos_online
+  ADD COLUMN IF NOT EXISTS pix_confirmado BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE INDEX IF NOT EXISTS idx_pedidos_online_empresa_status
   ON public.pedidos_online (empresa_id, status, created_at DESC);
