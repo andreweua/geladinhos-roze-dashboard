@@ -25,8 +25,6 @@ import {
   Building2,
   AlertCircle,
   FileText,
-  FileSpreadsheet,
-  Download,
   Receipt,
   Lock,
   Camera,
@@ -47,7 +45,7 @@ import { BRAND_CONFIG, getCustomBrandConfig } from "@/config/brand.config";
 import { formatCurrency, formatNumber, PAYMENT_METHOD_LABELS, parseLocaleNumber } from "@/lib/utils";
 import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
 import { generatePixPayload } from "@/lib/pix";
-import { EstoquePorProduto, PaymentMethod, VendaDetalhada, CanalVenda } from "@/types/dashboard";
+import { EstoquePorProduto, PaymentMethod, CanalVenda } from "@/types/dashboard";
 import { NewSalePayload } from "@/services/dataService";
 import { CashShift } from "@/services/cashShiftService";
 import {
@@ -59,12 +57,6 @@ import {
   getPassaporteGrid,
 } from "@/services/customerService";
 import { getActiveCompany, getActiveCompanyId } from "@/services/companyService";
-import {
-  downloadReceiptPdf,
-  downloadReceiptTxt,
-  downloadReceiptCsv,
-} from "@/lib/receiptExporter";
-import { resolveReceiptTexts } from "@/lib/receiptFormatter";
 import {
   createStonePixCharge,
   subscribeToPixSettlement,
@@ -482,55 +474,6 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       : `https://wa.me/?text=${encodeURIComponent(message)}`;
 
     window.open(targetUrl, "_blank");
-  };
-
-  const buildCurrentTempSale = (): VendaDetalhada => {
-    const proximaParada =
-      tipoEntrega === "DELIVERY"
-        ? enderecoEntrega.trim() || "Entrega em Domicílio"
-        : "Retirada na Estação";
-
-    const temp: VendaDetalhada = {
-      id: `PED-${Date.now().toString().slice(-6)}`,
-      empresaId: activeEmpresaId,
-      data_venda: new Date().toISOString(),
-      cliente_nome: identificarCliente && clienteNome.trim() ? clienteNome.trim() : undefined,
-      cliente_telefone: identificarCliente && clienteTelefone.trim() ? clienteTelefone.trim() : undefined,
-      canal_venda: canalVenda,
-      tipo_entrega: tipoEntrega,
-      plataforma_delivery: tipoEntrega === "DELIVERY" ? plataformaDelivery : undefined,
-      endereco_entrega: tipoEntrega === "DELIVERY" ? enderecoEntrega.trim() || undefined : undefined,
-      linha_rota: rotaLinha,
-      forma_pagamento: paymentMethod,
-      valor_total: totalVenda,
-      status: "concluida",
-      pix_txid: activeTxId || undefined,
-      selos_fidelidade: customerLoyalty.displayStamps,
-      recompensas_fidelidade: customerLoyalty.totalRewards,
-      itens: selectedItems.map((i, idx) => ({
-        id: `item-${idx}`,
-        produto_id: i.produto_id,
-        produto_nome: i.nome,
-        quantidade: i.qtdSelecionada,
-        preco_unitario: i.preco_venda,
-        custo_unitario: i.custo_estimado || 0,
-      })),
-    };
-
-    temp.cupom_textos = resolveReceiptTexts(temp, {
-      tipoCupom: activeCompany?.cupomConfig?.tipoCupom || "tematico_embarque",
-      linha: rotaLinha,
-      origem: activeCompany?.cidade?.trim() || "Jaú - SP",
-      paradaNome: activeCompany?.nome || "Estação da Rô",
-      proximaParada,
-      destino: activeCompany?.cupomConfig?.destino?.trim() || "Cremosidade sem escalas e felicidade imediata!",
-      tipoEntrega,
-      plataformaDelivery: tipoEntrega === "DELIVERY" ? plataformaDelivery : undefined,
-      enderecoEntrega: tipoEntrega === "DELIVERY" ? enderecoEntrega.trim() || undefined : undefined,
-      empresaNome: activeCompany?.nome,
-    });
-
-    return temp;
   };
 
   // Simulação imediata do Webhook Stone OpenBank para testes
@@ -1633,35 +1576,12 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
                         </button>
                       </div>
 
-                      {/* Download Receipt in PDF, TXT or CSV & Thermal Print */}
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => downloadReceiptPdf(buildCurrentTempSale())}
-                          title="Baixar Bilhete de Embarque em PDF (80mm)"
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition-colors"
-                        >
-                          <FileText className="h-3.5 w-3.5" />
-                          <span>Bilhete PDF (80mm)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => downloadReceiptTxt(buildCurrentTempSale())}
-                          title="Baixar Cupom em Texto / Lista de Compras"
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/50 px-3 py-1.5 text-xs font-bold text-foreground hover:bg-secondary transition-colors"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>Texto (.txt)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => downloadReceiptCsv(buildCurrentTempSale())}
-                          title="Exportar para Controle Financeiro / Excel"
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-                        >
-                          <FileSpreadsheet className="h-3.5 w-3.5" />
-                          <span>CSV Finanças</span>
-                        </button>
+                      {/* Aviso de segurança: Comprovante/Bilhete PDF oficial somente após finalizar a venda */}
+                      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                        <FileText className="h-4 w-4 shrink-0 text-amber-600" />
+                        <span>
+                          <strong>Comprovante / Bilhete PDF:</strong> por segurança, o bilhete oficial com número único é gerado somente <strong>após confirmar e finalizar a venda</strong> (disponível no histórico de vendas).
+                        </span>
                       </div>
 
                       {/* Webhook Test Simulation Button */}
