@@ -214,7 +214,7 @@ export const AiIntelligenceSection: React.FC<AiIntelligenceSectionProps> = ({
       .join("\n");
 
     const text =
-      `🛒 LISTA DE COMPRAS — GELADINHOS GOURMET DA ROZE\n` +
+      `🛒 LISTA DE COMPRAS — ${(companyName || "PEREIRALABS PDV").toUpperCase()}\n` +
       `Data: ${new Date().toLocaleDateString("pt-BR")}\n` +
       `Fornada Hoje: ${report.productionPlan.totalLotesHoje} lote(s) (${report.productionPlan.totalUnidadesProduzir} un.)\n` +
       `Desembolso Estimado: ${formatCurrency(report.shoppingList.desembolsoLiquidoEstimado)}\n` +
@@ -240,7 +240,7 @@ export const AiIntelligenceSection: React.FC<AiIntelligenceSectionProps> = ({
       .join("\n\n");
 
     const text =
-      `🛒 *LISTA DE COMPRAS — GELADINHOS GOURMET DA ROZE* 🛒\n` +
+      `🛒 *LISTA DE COMPRAS — ${(companyName || "PEREIRALABS PDV").toUpperCase()}* 🛒\n` +
       `📅 *Data:* ${new Date().toLocaleDateString("pt-BR")}\n` +
       `🥣 *Produção de Hoje:* ${report.productionPlan.totalLotesHoje} lote(s) (${report.productionPlan.totalUnidadesProduzir} unidades de 150ml)\n` +
       `💰 *Custo Bruto das Receitas:* ${formatCurrency(report.shoppingList.custoBrutoReceitas)}\n` +

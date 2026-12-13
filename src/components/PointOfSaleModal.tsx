@@ -473,9 +473,9 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       )
       .join("\n");
 
-    const message = `🍧 *GELADINHOS GOURMET DA ROZE — NOVO PEDIDO* 🍧\n\nOlá, *${greetingName}*! Seu pedido foi registrado com sucesso:\n\n${itemsSummary}\n\n💰 *Total do Pedido: ${formatCurrency(
+    const message = `🍧 *${effectiveMerchantName.toUpperCase()} — NOVO PEDIDO* 🍧\n\nOlá, *${greetingName}*! Seu pedido foi registrado com sucesso:\n\n${itemsSummary}\n\n💰 *Total do Pedido: ${formatCurrency(
       totalVenda
-    )}*\n💳 Forma de Pagamento: *Pix Dinâmico Stone OpenBank / Ton*\n🆔 Identificador (txid): \`${activeTxId}\`\n\n🔑 *Pix Copia e Cola:*\n\`\`\`\n${activePixPayload}\n\`\`\`\n\nChave Pix Direta: *${effectivePixKey}* (${effectiveMerchantName})\n\nAssim que você efetuar o pagamento, nosso sistema Stone OpenBank confirmará o recebimento de forma 100% automática e seu pedido será separado na hora! 🛵✨`;
+    )}*\n💳 Forma de Pagamento: *Pix (Padrão Banco Central)*\n🆔 Identificador (txid): \`${activeTxId}\`\n\n🔑 *Pix Copia e Cola:*\n\`\`\`\n${activePixPayload}\n\`\`\`\n\nChave Pix Direta: *${effectivePixKey}* (${effectiveMerchantName})\n\nAssim que você efetuar o pagamento, envie o comprovante aqui para separarmos o seu pedido na hora! 🛵✨`;
 
     const targetUrl = cleanPhone
       ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(message)}`

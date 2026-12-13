@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { getActiveCompany } from "@/services/companyService";
 import {
   ShoppingCart,
   Plus,
@@ -871,14 +872,15 @@ Açúcar Cristal 5kg;Mercearia;2;pct;17.50;15.90;5;baixa;Mart Minas Atacado e Va
       })
       .join("\n");
 
+    const activeCompanyName = (getActiveCompany()?.nome || "PereiraLabs PDV").toUpperCase();
     const text =
-      `🛒 *LISTA DE COMPRAS — GELADINHOS GOURMET DA ROZE* 🛒\n` +
+      `🛒 *LISTA DE COMPRAS — ${activeCompanyName}* 🛒\n` +
       `📋 *${activeList.titulo}*\n` +
-      `📍 Praça: ${activeList.cidade || "Jaú - SP"}\n` +
+      `📍 Praça: ${activeList.cidade || getActiveCompany()?.cidade || "Jaú - SP"}\n` +
       `💰 Total Estimado: ${formatCurrency(totals.totalPrevisto)}\n` +
       `📊 Progresso: ${totals.qtdComprados}/${totals.qtdItens} itens comprados\n\n` +
       `*ITENS:*\n${itemsFormatted}\n\n` +
-      `✨ _Gerado pelo Painel Roze Gourmet (PWA Nativo)_`;
+      `✨ _Gerado por PereiraLabs - Divisão de Tecnologia e IA_`;
 
     navigator.clipboard.writeText(text);
     setCopiedFeedback(true);

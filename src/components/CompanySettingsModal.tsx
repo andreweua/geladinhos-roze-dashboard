@@ -558,14 +558,17 @@ export const CompanySettingsModal: React.FC<CompanySettingsModalProps> = ({
 
   const handleSendMagicSyncLinkWhatsApp = () => {
     const url = generateMagicSyncUrl();
+    const compName = (formData.companyName || getActiveCompany()?.nome || "PereiraLabs PDV").trim();
     const msg =
-      `🍧 *CONEXÃO DO PAINEL — GELADINHOS DA ROZE* 🍧\n\n` +
-      `Oi Roze! Aqui está o seu link de conexão com o nosso painel e banco de dados em tempo real.\n\n` +
-      `👉 Basta tocar neste link no seu celular para sincronizar tudo automaticamente:\n${url}\n\n` +
+      `🍧 *CONEXÃO DO PAINEL — ${compName.toUpperCase()}* 🍧\n\n` +
+      `Aqui está o link de conexão com o painel e banco de dados em tempo real da *${compName}*.\n\n` +
+      `👉 Basta tocar neste link no celular para sincronizar tudo automaticamente:\n${url}\n\n` +
       `✅ Não precisa digitar senha nem chave nenhuma! É só abrir o link!`;
-    const waPhone =
-      formData.whatsappNumber.replace(/\D/g, "") || "5514988183327";
-    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+    const rawWa = (formData.whatsappNumber || getActiveCompany()?.whatsapp || "").replace(/\D/g, "");
+    const waPhone = rawWa ? (rawWa.startsWith("55") ? rawWa : `55${rawWa}`) : "";
+    const waUrl = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
     window.open(waUrl, "_blank");
   };
 

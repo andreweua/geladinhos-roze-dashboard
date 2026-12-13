@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { getActiveCompany } from "@/services/companyService";
 import {
   X,
   PlusCircle,
@@ -155,7 +156,7 @@ export const QuickOperationsModal: React.FC<QuickOperationsModalProps> = ({
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-rose-500" />
             <h2 className="text-lg font-bold text-foreground">
-              Central Rápida — Geladinhos da Roze
+              Central Rápida — {getActiveCompany()?.nome || "PereiraLabs PDV"}
             </h2>
           </div>
           <button

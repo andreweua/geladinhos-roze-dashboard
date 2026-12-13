@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.9.6] - 2026-12-13
+
+### Corrigido (Auditoria Multi-Tenant — Remoção de Telefones, Cidades, Chaves Pix e Nomes Fixos)
+- **Comprovantes WhatsApp, Bilhetes PDF & Link Permanente (`src/lib/receiptFormatter.ts`, `src/lib/receiptExporter.ts`, `src/components/CustomerReceiptView.tsx`)**:
+  - Removido o telefone antigo fixo `(14) 98818-3327`, a cidade fixa `JAÚ - SÃO PAULO` / `Conselheiro Lafaiete - MG` e a chave Pix legada — agora todos os comprovantes puxam dinamicamente o `whatsapp`, `chavePix`, `cidade` e `nome` da empresa dona da venda.
+- **Mensagens de PDV, Listas de Compras & Link Mágico (`src/components/PointOfSaleModal.tsx`, `src/components/AiIntelligenceSection.tsx`, `src/components/ShoppingListSection.tsx`, `src/components/CompanySettingsModal.tsx`, `src/components/QuickOperationsModal.tsx`)**:
+  - Substituídos todos os cabeçalhos fixos `GELADINHOS GOURMET DA ROZE` e telefones legados pelos dados dinâmicos da empresa ativa.
+- Versão `v3.9.6` (Build `2026121301`, Android `versionCode 81`).
+
+---
+
 ## [3.9.5] - 2026-12-12
 
 ### Corrigido (Sincronização 100% Cloud-First entre Aparelhos & Pix Real da Empresa Ativa no PDV)

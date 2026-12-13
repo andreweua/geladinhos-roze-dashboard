@@ -18,7 +18,7 @@ import {
   Award,
 } from "lucide-react";
 import { BRAND_CONFIG, getCustomBrandConfig } from "@/config/brand.config";
-import { getActiveCompany } from "@/services/companyService";
+import { getActiveCompany, getLocalCompanies } from "@/services/companyService";
 import { VendaDetalhada } from "@/types/dashboard";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import {
@@ -67,10 +67,28 @@ export const CustomerReceiptView: React.FC<CustomerReceiptViewProps> = ({
     window.open(url, "_blank");
   };
 
+  const saleCompany = useMemo(() => {
+    const found = getLocalCompanies().find((c) => c.id === venda.empresaId);
+    return found || getActiveCompany();
+  }, [venda.empresaId]);
+
+  const companyPhoneDigits = useMemo(() => {
+    const d = String(saleCompany?.whatsapp || BRAND_CONFIG.tonConfig.whatsappNumber || "").replace(/\D/g, "");
+    if (!d) return "5514998153792";
+    return d.startsWith("55") ? d : `55${d}`;
+  }, [saleCompany]);
+
+  const companyPhoneFormatted = useMemo(() => {
+    const d = companyPhoneDigits.replace(/^55/, "");
+    if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return saleCompany?.whatsapp || "(14) 99815-3792";
+  }, [companyPhoneDigits, saleCompany]);
+
   const handleOpenStoreWhatsApp = () => {
-    const phone = BRAND_CONFIG.tonConfig.whatsappNumber || "5514988183327";
-    const msg = `Olá, Estação da Rô! Gostaria de fazer um novo pedido de geladinhos artesanais gourmet da Estrada Real! 🍨🚂`;
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+    const storeName = saleCompany?.nome || "Estação da Rô";
+    const msg = `Olá, ${storeName}! Gostaria de fazer um novo pedido! 🍨🚂`;
+    window.open(`https://wa.me/${companyPhoneDigits}?text=${encodeURIComponent(msg)}`, "_blank");
   };
 
   const handlePrintThermal = () => {
@@ -245,7 +263,7 @@ export const CustomerReceiptView: React.FC<CustomerReceiptViewProps> = ({
             A cada 10 paradas, ganhe 1 viagem doce! Guarde este bilhete.
           </p>
           <p style={{ margin: "2px 0" }}>
-            WhatsApp: (14) 98818-3327 • Instagram: @estacaodaro.gourmet
+            WhatsApp: {companyPhoneFormatted} • Instagram: @estacaodaro.gourmet
           </p>
           <div style={{ fontSize: "8px", color: "#444", marginTop: "4px" }}>
             PereiraLabs - Divisão de Tecnologia e IA
@@ -259,7 +277,7 @@ export const CustomerReceiptView: React.FC<CustomerReceiptViewProps> = ({
         <div className="bg-gradient-to-r from-amber-600 via-rose-600 to-amber-600 p-1.5 flex items-center justify-center gap-2">
           <span className="text-[10px] font-black uppercase tracking-widest text-white flex items-center gap-1.5">
             <Train className="h-3.5 w-3.5" />
-            Estrada Real • Linha Gourmet da Roze
+            Estrada Real • {saleCompany?.nome || "Estação da Rô"}
           </span>
         </div>
 

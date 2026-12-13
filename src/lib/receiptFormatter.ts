@@ -105,8 +105,8 @@ export function resolveReceiptTexts(
   }
 
   const cfg = company.cupomConfig || {};
-  const cidadePDV = (options.origem || cfg.origem || company.cidade || "Conselheiro Lafaiete - MG").trim();
-  const matrizLinha = (cfg.linhaOrigemMatriz || "Conselheiro Lafaiete - MG").trim();
+  const cidadePDV = (options.origem || cfg.origem || company.cidade || "JAÚ - SP").trim();
+  const matrizLinha = (cfg.linhaOrigemMatriz || company.cidade || "JAÚ - SP").trim();
   const linha = options.linha || venda.linha_rota || `${matrizLinha} x ${cidadePDV}`;
 
   const tipoEntrega = options.tipoEntrega || venda.tipo_entrega || "NA_ESTACAO";
@@ -202,17 +202,40 @@ export function formatFiscalReceiptText(
 
   // Informações específicas do meio de pagamento
   let paymentDetails = `💳 Forma de Pagamento: *${paymentMethodLabel}*`;
+  // Resolve empresa dona da venda para chave Pix, telefone e cidade dinâmicos (Multi-Tenant)
+  let saleCompany = getActiveCompany();
+  try {
+    const found = getLocalCompanies().find((c) => c.id === venda.empresaId);
+    if (found) saleCompany = found;
+  } catch {
+    // fallback para empresa ativa
+  }
+
+  const formatCompanyWhatsapp = (raw?: string): string => {
+    const d = String(raw || "").replace(/\D/g, "").replace(/^55/, "");
+    if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return raw || "";
+  };
+
+  const resolvedCompanyPhone =
+    options.empresaTelefone ||
+    formatCompanyWhatsapp(saleCompany.whatsapp) ||
+    formatCompanyWhatsapp(saleCompany.chavePix) ||
+    "(14) 99815-3792";
+  const resolvedCityHeader = (saleCompany.cidade || "JAÚ - SP").toUpperCase();
+
   if (venda.forma_pagamento === "Pix") {
-    paymentDetails += `\n⚡ PIX Stone OpenBank: *Confirmado ✅*`;
+    paymentDetails += `\n⚡ PIX: *Confirmado ✅*`;
     if (venda.pix_txid) {
       paymentDetails += `\n🔑 ID Transação (txid): \`${venda.pix_txid}\``;
     }
-    const pixKey = options.pixKey || BRAND_CONFIG.tonConfig.pixKey;
+    const pixKey = options.pixKey || saleCompany.chavePix || BRAND_CONFIG.tonConfig.pixKey;
     if (pixKey) {
       paymentDetails += `\n📱 Chave PIX: \`${pixKey}\``;
     }
   } else if (venda.forma_pagamento === "Cartao_Credito" || venda.forma_pagamento === "Cartao_Debito") {
-    paymentDetails += `\n📠 Maquininha Stone / Ton: *Autorizado ✅*`;
+    paymentDetails += `\n📠 Maquininha: *Autorizado ✅*`;
     paymentDetails += `\n🔢 Autorização: \`AUT-${shortId}\``;
   } else if (venda.forma_pagamento === "Dinheiro") {
     paymentDetails += `\n💵 Pagamento em Espécie: *Recebido no Caixa ✅*`;
@@ -239,7 +262,7 @@ ${paymentDetails}
 ${options.receiptUrl ? `\n📥 *Comprovante Digital Permanente:*\n${options.receiptUrl}\n` : ""}
 ${doubleDivider}
 Agradecemos a sua preferência! Volte sempre!
-📱 Contato: ${options.empresaTelefone || "(14) 98818-3327"}
+📱 Contato: ${resolvedCompanyPhone}
 ${options.instagram ? `📸 Instagram: ${options.instagram}\n` : ""}${divider}
 _Desenvolvido por:_
 *PereiraLabs*
@@ -247,7 +270,7 @@ _Divisão de Tecnologia e IA_
 _Louzada & Pereira - Soluções Digitais_`.trim()
     : `════════════════════════════════
 🚂 *${companyName.toUpperCase()}* 🏛️
-      *JAÚ - SÃO PAULO*
+      *${resolvedCityHeader}*
 _${companyTagline}_
 ════════════════════════════════
 🎫 *BILHETE DE EMBARQUE GOURMET*
@@ -275,7 +298,7 @@ Progresso: ${passportGrid}
 ${isFreeTripAvailable ? `\n🎉 *⭐ VIAGEM DOCE GRÁTIS DISPONÍVEL! ⭐*\n_Apresente este bilhete para resgatar seu geladinho cortesia!_\n` : ""}${options.receiptUrl ? `\n📥 *Acesse seu cupom e baixe em PDF a qualquer momento:*\n${options.receiptUrl}\n` : ""}
 ${doubleDivider}
 A cada 10 paradas, ganhe 1 viagem doce! Guarde este bilhete.
-📱 WhatsApp: ${options.empresaTelefone || "(14) 98818-3327"}
+📱 WhatsApp: ${resolvedCompanyPhone}
 📸 Instagram: ${options.instagram || "@estacaodaro.gourmet"}
 ${divider}
 _Desenvolvido por:_

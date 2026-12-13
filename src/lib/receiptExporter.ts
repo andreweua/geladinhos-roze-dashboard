@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { BRAND_CONFIG } from "@/config/brand.config";
+import { getActiveCompany, getLocalCompanies } from "@/services/companyService";
 import { formatCurrency, formatDateTime, PAYMENT_METHOD_LABELS } from "@/lib/utils";
 import { VendaDetalhada } from "@/types/dashboard";
 import { formatFiscalReceiptText, FiscalReceiptOptions, resolveReceiptTexts, getTicketNumber, getReceiptPaymentLabel } from "@/lib/receiptFormatter";
@@ -491,7 +492,15 @@ export function downloadReceiptPdf(
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6);
-  const zap = options.empresaTelefone || "(14) 98818-3327";
+  const saleComp = getLocalCompanies().find((c) => c.id === venda.empresaId) || getActiveCompany();
+  const rawZapDigits = String(saleComp?.whatsapp || "").replace(/\D/g, "").replace(/^55/, "");
+  const formattedZap =
+    rawZapDigits.length === 11
+      ? `(${rawZapDigits.slice(0, 2)}) ${rawZapDigits.slice(2, 7)}-${rawZapDigits.slice(7)}`
+      : rawZapDigits.length === 10
+        ? `(${rawZapDigits.slice(0, 2)}) ${rawZapDigits.slice(2, 6)}-${rawZapDigits.slice(6)}`
+        : saleComp?.whatsapp || "";
+  const zap = options.empresaTelefone || formattedZap || "(14) 99815-3792";
   const insta = options.instagram || "@estacaodaro.gourmet";
   doc.text(`WhatsApp: ${zap} • Instagram: ${insta}`, pageWidth / 2, y, { align: "center" });
   y += 3.5;

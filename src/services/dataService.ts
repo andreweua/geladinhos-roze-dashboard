@@ -1800,7 +1800,7 @@ export async function cancelOrRefundSale(
   const qtdGeladinhosEstorno = itensAlvo.reduce((acc, i) => acc + (Number(i.quantidade) || 0), 0);
 
   if (current.source === "supabase" && supabase) {
-    await supabase
+    const { error: fullCancelErr } = await supabase
       .from("vendas")
       .update({
         status: "cancelada",
@@ -1809,6 +1809,19 @@ export async function cancelOrRefundSale(
         estornou_estoque: devolverAoEstoque,
       })
       .eq("id", vendaId);
+
+    // Fallback seguro caso colunas extras (data_cancelamento / motivo_cancelamento / estornou_estoque)
+    // ainda não existam na tabela vendas do Supabase — garante que status='cancelada' SEMPRE seja gravado!
+    if (fullCancelErr) {
+      console.warn(
+        "Colunas extras de cancelamento ausentes no Supabase; aplicando fallback status='cancelada':",
+        fullCancelErr.message
+      );
+      await supabase
+        .from("vendas")
+        .update({ status: "cancelada" })
+        .eq("id", vendaId);
+    }
 
     if (devolverAoEstoque) {
       const { data: itens } = await supabase

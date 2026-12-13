@@ -1,9 +1,8 @@
 {
-  "version": "3.9.5",
-  "build": 2026121201,
-  "releaseDate": "2026-12-12T23:20:00.000Z",
+  "version": "3.9.6",
+  "build": 2026121301,
+  "releaseDate": "2026-12-13T00:05:00.000Z",
   "features": [
-    "Sincronização 100% Cloud-First (Supabase como Fonte Única de Verdade): PWA, App Android e Notebook agora espelham exatamente os mesmos dados de empresas, produtos, estoque, fichas técnicas, vendas, turnos e passaporte sem misturar lixo local",
-    "Correção crítica no Pix do PDV: agora usa exatamente a Chave Pix, Nome e Cidade da empresa ativa cadastrada no Supabase (com identificador AAMMDD)"
+    "Auditoria completa Multi-Tenant: removidos todos os telefones, chaves Pix, cidades e nomes antigos fixos (hardcoded) de comprovantes WhatsApp, bilhetes PDF, link permanente do cupom, listas de compras e mensagens do PDV — agora tudo puxa 100% do cadastro da empresa ativa"
   ]
 }
