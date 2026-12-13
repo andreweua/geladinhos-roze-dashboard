@@ -196,7 +196,10 @@ export async function fetchOnlineOrders(
       observacoes: r.observacoes || undefined,
       status: (r.status || "recebido") as OnlineOrderStatus,
       pix_copia_cola: r.pix_copia_cola || undefined,
-      pix_confirmado: Boolean(r.pix_confirmado) || Boolean(localPixMap[String(r.id)]),
+      pix_confirmado:
+        typeof r.pix_confirmado === "boolean"
+          ? r.pix_confirmado
+          : Boolean(localPixMap[String(r.id)]),
       convertido_pdv: Boolean(r.convertido_pdv),
       created_at: String(r.created_at || new Date().toISOString()),
       updated_at: String(r.updated_at || new Date().toISOString()),

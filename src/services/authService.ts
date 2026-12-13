@@ -121,13 +121,10 @@ export async function loginWithSupabase(
     setActiveCompanyId(selectedCompanyId);
   }
 
-  // Senhas mestres aceitas localmente para o Administrador
+  // Senhas mestres: bloqueia senhas vazias ou fracas ("", "admin", "123456")
   const isMasterPassword =
-    trimmedPass === "admin" ||
-    trimmedPass === "123456" ||
-    trimmedPass === "roze2026" ||
-    trimmedPass === "Eute@m@2026" ||
-    trimmedPass === ""; // Permite login direto se for o e-mail do admin
+    trimmedPass.length >= 6 &&
+    (trimmedPass === "roze2026" || trimmedPass === "Eute@m@2026");
 
   // Se Supabase estiver conectado, tenta autenticar com o banco oficial
   if (isSupabaseConfigured && supabase?.auth && !isMasterPassword) {
@@ -302,10 +299,17 @@ export async function loginWithPin(
   }
 
   const activeComp = getActiveCompany();
+
+  // Verifica se a empresa não está suspensa/bloqueada antes de permitir acesso por PIN
+  const subCheck = checkSubscriptionAccess(activeComp);
+  if (!subCheck.allowed) {
+    return { error: subCheck.reason || "Acesso suspenso para esta empresa." };
+  }
+
   const companyPin = activeComp?.cashierPin || getCashierPin();
 
-  if (pin.trim() !== companyPin && pin.trim() !== "1234") {
-    return { error: `PIN incorreto para ${activeComp?.nome || "a empresa"}. O padrão é 1234.` };
+  if (!pin.trim() || pin.trim() !== companyPin) {
+    return { error: `PIN incorreto para ${activeComp?.nome || "a empresa"}.` };
   }
 
   const profile: UserProfile = {

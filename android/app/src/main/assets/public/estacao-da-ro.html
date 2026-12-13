@@ -1184,8 +1184,35 @@
       return crc.toString(16).toUpperCase().padStart(4, "0");
     }
 
+    function escHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizePixKey(rawKey) {
+      const trimmed = String(rawKey || "").trim();
+      if (!trimmed) return "";
+      if (trimmed.includes("@")) return trimmed.toLowerCase();
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
+        return trimmed.toLowerCase();
+      }
+      const digits = trimmed.replace(/\D/g, "");
+      if (trimmed.startsWith("+") || trimmed.includes("(") || trimmed.includes(" ")) {
+        const noCountry = digits.startsWith("55") && digits.length >= 12 ? digits.slice(2) : digits;
+        if (noCountry.length === 10 || noCountry.length === 11) return `+55${noCountry}`;
+        return `+${digits}`;
+      }
+      if (digits.length === 14 || digits.length === 11) return digits;
+      if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) return `+${digits}`;
+      return trimmed;
+    }
+
     function buildBacenPixPayload({ pixKey, merchantName, merchantCity, amount, txId }) {
-      const key = String(pixKey || "").trim();
+      const key = normalizePixKey(pixKey);
       const name = sanitizePixText(merchantName || "ESTACAO DA RO", 25) || "ESTACAO DA RO";
       const city = sanitizePixText(merchantCity || "JAU", 15) || "JAU";
       const cleanTxId = String(txId || "ESTACAORO").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "ESTACAORO";
@@ -1439,7 +1466,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div>
                 <div class="eyebrow">Acompanhamento em Tempo Real</div>
-                <h2 class="section-title" style="font-size:22px;">Pedido ${o.codigo} — ${o.cliente_nome}</h2>
+                <h2 class="section-title" style="font-size:22px;">Pedido ${escHtml(o.codigo)} — ${escHtml(o.cliente_nome)}</h2>
               </div>
               <strong style="font-size:18px;color:var(--wine-900);">${brl(o.total)}</strong>
             </div>
@@ -1455,13 +1482,19 @@
                        .join("")}
                    </div>`
             }
-            <p style="font-size:12px;color:var(--ink-600);">Atualiza automaticamente a cada 10 segundos. Modalidade: <strong>${o.modalidade === "delivery" ? "Delivery" : "Retirada na Estação"}</strong> • Pagamento: <strong>${o.forma_pagamento}</strong>.</p>
+            <p style="font-size:12px;color:var(--ink-600);">Atualiza automaticamente a cada 10 segundos. Modalidade: <strong>${o.modalidade === "delivery" ? "Delivery" : "Retirada na Estação"}</strong> • Pagamento: <strong>${escHtml(o.forma_pagamento)}</strong>.</p>
           </div>
         `;
+        if ((o.status === "entregue" || o.status === "cancelado") && trackingIntervalId) {
+          clearInterval(trackingIntervalId);
+          trackingIntervalId = null;
+        }
       } catch {
         container.innerHTML = `<div class="track-view"><p style="font-size:13px;">Aguardando conexão para exibir o status do pedido...</p></div>`;
       }
     }
+
+    let trackingIntervalId = null;
 
     async function loadLiveCatalog() {
       const statusText = document.getElementById("catalogStatusText");
@@ -1470,7 +1503,7 @@
         const trackOrderId = params.get("acompanhar");
         if (trackOrderId) {
           renderOrderTracking(trackOrderId);
-          setInterval(() => renderOrderTracking(trackOrderId), 10000);
+          trackingIntervalId = setInterval(() => renderOrderTracking(trackOrderId), 10000);
         }
 
         const host = window.location.hostname.toLowerCase();
@@ -1557,7 +1590,7 @@
               <div style="display:flex;gap:12px;align-items:flex-start;">
                 <div class="flavor-avatar">${meta.emoji}</div>
                 <div>
-                  <div class="product-name">${p.nome}</div>
+                  <div class="product-name">${escHtml(p.nome)}</div>
                   <div class="product-desc">${meta.desc}</div>
                   ${badge}
                 </div>
@@ -1573,8 +1606,14 @@
     }
 
     let encomendaProduct = null;
+    let isSubmittingEncomenda = false;
+    let isSubmittingOrder = false;
 
     window.openEncomendaModal = function (id, suggestedQty) {
+      if (!storeInfo.vitrineAberta) {
+        alert(`No momento a unidade ${storeInfo.nome} está fechada para novos pedidos (${storeInfo.horarioFuncionamento}). Volte no nosso horário de atendimento!`);
+        return;
+      }
       const prod = products.find((p) => p.id === id);
       if (!prod) return;
       encomendaProduct = prod;
@@ -1586,12 +1625,12 @@
       if (maxStock > 0) {
         notice.innerHTML =
           `<strong>⚠️ Limite de pronta-entrega atingido!</strong><br/>` +
-          `O sabor <strong>${prod.nome}</strong> atingiu o limite disponível no freezer para entrega imediata (já mantivemos o máximo disponível no seu carrinho). ` +
+          `O sabor <strong>${escHtml(prod.nome)}</strong> atingiu o limite disponível no freezer para entrega imediata (já mantivemos o máximo disponível no seu carrinho). ` +
           `Se precisar de mais unidades, faça uma <strong>Encomenda Especial</strong> abaixo — nossa administração será notificada na hora!`;
       } else {
         notice.innerHTML =
           `<strong>📩 Sabor disponível sob encomenda!</strong><br/>` +
-          `No momento <strong>${prod.nome}</strong> está esgotado para pronta-entrega, mas produzimos sob encomenda! Preencha abaixo e notificaremos nossa administração imediatamente.`;
+          `No momento <strong>${escHtml(prod.nome)}</strong> está esgotado para pronta-entrega, mas produzimos sob encomenda! Preencha abaixo e notificaremos nossa administração imediatamente.`;
       }
 
       document.getElementById("encFlavorName").value = `${prod.nome} (${brl(prod.preco_venda)} un.)`;
@@ -1605,7 +1644,14 @@
 
     document.getElementById("encomendaForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!encomendaProduct) return;
+      if (!encomendaProduct || isSubmittingEncomenda) return;
+      if (!storeInfo.vitrineAberta) {
+        alert(`No momento a unidade ${storeInfo.nome} está fechada para pedidos.`);
+        return;
+      }
+      isSubmittingEncomenda = true;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
 
       const qty = Math.max(1, parseInt(document.getElementById("encQty").value, 10) || 1);
       const name = document.getElementById("encClientName").value.trim();
@@ -1677,7 +1723,10 @@
       ].filter(Boolean);
 
       const url = `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(msgLines.join("\n"))}`;
-      window.open(url, "_blank");
+      const win = window.open(url, "_blank");
+      if (!win) window.location.href = url;
+      isSubmittingEncomenda = false;
+      if (submitBtn) submitBtn.disabled = false;
     });
 
     window.changeQty = function (id, delta) {
@@ -1748,6 +1797,10 @@
     // Checkout Modal
     const modal = document.getElementById("checkoutModal");
     document.getElementById("openCheckoutBtn").addEventListener("click", async () => {
+      if (!storeInfo.vitrineAberta) {
+        alert(`No momento a unidade ${storeInfo.nome} está fechada para pedidos (${storeInfo.horarioFuncionamento}). Volte no nosso horário de atendimento!`);
+        return;
+      }
       modal.classList.add("open");
       await prepareDailyOrderCode();
       renderCheckoutSummary();
@@ -1788,8 +1841,17 @@
 
     document.getElementById("checkoutForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isSubmittingOrder) return;
+      if (!storeInfo.vitrineAberta) {
+        alert(`No momento a unidade ${storeInfo.nome} está fechada para novos pedidos.`);
+        return;
+      }
       const { entries, subtotal, deliveryFee, total: totalVal } = getOrderTotals();
       if (entries.length === 0) return;
+
+      isSubmittingOrder = true;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
 
       const name = document.getElementById("clientName").value.trim();
       const phone = document.getElementById("clientPhone").value.trim();
@@ -1874,12 +1936,19 @@
         `_PereiraLabs • Soluções Digitais_`
       ].filter((l) => l !== null);
 
-      // Reseta código para o próximo pedido
+      // Reseta código, limpa carrinho e fecha modal para evitar envio duplicado
       activeOrderCode = "";
       activePixTxId = "";
+      cart = {};
+      renderMenu();
+      updateCartBar();
+      modal.classList.remove("open");
+      isSubmittingOrder = false;
+      if (submitBtn) submitBtn.disabled = false;
 
       const url = `https://wa.me/${storeInfo.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
-      window.open(url, "_blank");
+      const win = window.open(url, "_blank");
+      if (!win) window.location.href = url;
     });
 
     // Consulta ao vivo do Passaporte da Estrada Real (clientes_fidelidade)
@@ -1930,7 +1999,7 @@
         }
 
         const faltam = Math.max(0, 10 - selos);
-        const firstName = String(cust.nome || "Passageiro").split(" ")[0];
+        const firstName = escHtml(String(cust.nome || "Passageiro").split(" ")[0]);
         let html = `Olá, <strong>${firstName}</strong>! Você tem <strong>${selos} de 10 paradas</strong> carimbadas`;
         if (faltam > 0) {
           html += ` — faltam apenas <strong>${faltam}</strong> para ganhar 1 geladinho grátis!`;

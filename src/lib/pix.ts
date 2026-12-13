@@ -53,6 +53,47 @@ export function computeCRC16(str: string): string {
 }
 
 /**
+ * Normaliza chave Pix para o padrão aceito pelo BACEN:
+ * - E-mail ou Chave Aleatória (EVP/UUID): mantém como está (trimmed)
+ * - Telefone com +55 ou máscara/espaços (ex: "+55 35 9714-7481", "(14) 99815-3792"): converte para E.164 "+55..."
+ * - CPF (11 dígitos sem +55) / CNPJ (14 dígitos): mantém apenas dígitos
+ */
+export function normalizePixKey(rawKey: string): string {
+  const trimmed = String(rawKey || "").trim();
+  if (!trimmed) return "";
+
+  // E-mail
+  if (trimmed.includes("@")) return trimmed.toLowerCase();
+
+  // Chave aleatória UUID (EVP)
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
+    return trimmed.toLowerCase();
+  }
+
+  // Telefone já prefixado com + ou com parênteses/espaços de telefone
+  const digits = trimmed.replace(/\D/g, "");
+  if (trimmed.startsWith("+") || trimmed.includes("(") || trimmed.includes(" ")) {
+    const noCountry = digits.startsWith("55") && digits.length >= 12 ? digits.slice(2) : digits;
+    if (noCountry.length === 10 || noCountry.length === 11) {
+      return `+55${noCountry}`;
+    }
+    return `+${digits}`;
+  }
+
+  // CNPJ (14 dígitos) ou CPF (11 dígitos)
+  if (digits.length === 14 || digits.length === 11) {
+    return digits;
+  }
+
+  // Telefone brasileiro com 55 (12 ou 13 dígitos)
+  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
+    return `+${digits}`;
+  }
+
+  return trimmed;
+}
+
+/**
  * Generates an official Pix Copy and Paste (Copia e Cola) string / QR Code payload
  */
 export function generatePixPayload(params: PixPayloadParams): {
@@ -60,21 +101,20 @@ export function generatePixPayload(params: PixPayloadParams): {
   txId: string;
   cleanKey: string;
 } {
-  const cleanKey = params.pixKey.trim();
-  const rawTxId = params.txId ? params.txId.replace(/[^A-Za-z0-9]/g, "") : `ROZE${Date.now().toString().slice(-8)}`;
+  const cleanKey = normalizePixKey(params.pixKey);
+  const now = new Date();
+  const defaultTxId = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}${String(now.getTime()).slice(-4)}`;
+  const rawTxId = params.txId ? params.txId.replace(/[^A-Za-z0-9]/g, "") : defaultTxId;
   const txId = (rawTxId || "***").slice(0, 25);
 
-  const cleanName = normalizeEMVText(params.merchantName || "GELADINHOS DA ROZE", 25) || "GELADINHOS DA ROZE";
-  const cleanCity = normalizeEMVText(params.merchantCity || "BELO HORIZONTE", 15) || "BELO HORIZONTE";
+  const cleanName = normalizeEMVText(params.merchantName || "PEREIRALABS PDV", 25) || "PEREIRALABS PDV";
+  const cleanCity = normalizeEMVText(params.merchantCity || "JAU", 15) || "JAU";
 
   // ID 00: Payload Format Indicator (01)
   const part00 = formatEMV("00", "01");
 
-  // ID 26: Merchant Account Information - Pix
-  // Sub 00: GUI (BR.GOV.BCB.PIX)
-  // Sub 01: Pix key
-  // Sub 02: Description (optional)
-  let sub26 = formatEMV("00", "BR.GOV.BCB.PIX") + formatEMV("01", cleanKey);
+  // ID 26: Merchant Account Information - Pix (GUI minúsculo conforme manual BACEN)
+  let sub26 = formatEMV("00", "br.gov.bcb.pix") + formatEMV("01", cleanKey);
   if (params.description) {
     const cleanDesc = normalizeEMVText(params.description, 40);
     if (cleanDesc) sub26 += formatEMV("02", cleanDesc);
@@ -87,9 +127,8 @@ export function generatePixPayload(params: PixPayloadParams): {
   // ID 53: Transaction Currency (986 = BRL)
   const part53 = formatEMV("53", "986");
 
-  // ID 54: Transaction Amount (formatted as '0.00' if > 0)
-  const amountStr = params.amount > 0 ? params.amount.toFixed(2) : "0.00";
-  const part54 = formatEMV("54", amountStr);
+  // ID 54: Transaction Amount (padrão BACEN: omitir campo 54 se valor <= 0)
+  const part54 = params.amount > 0 ? formatEMV("54", params.amount.toFixed(2)) : "";
 
   // ID 58: Country Code (BR)
   const part58 = formatEMV("58", "BR");

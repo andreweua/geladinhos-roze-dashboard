@@ -407,7 +407,9 @@ export function App() {
         "postgres_changes",
         { event: "*", schema: "public", table: "empresas" },
         () => {
-          syncCompaniesWithSupabase().catch(() => {});
+          syncCompaniesWithSupabase()
+            .then(() => setActiveCompany(getActiveCompany()))
+            .catch(() => {});
         }
       )
       .subscribe();
@@ -434,7 +436,7 @@ export function App() {
         loadData(false);
       }
     };
-    window.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // 3. Polling de sincronização a cada 30 segundos enquanto a tela estiver aberta, exceto se estiver preenchendo formulários ou na Ficha Técnica
     const interval = setInterval(() => {
@@ -461,7 +463,7 @@ export function App() {
 
     return () => {
       supabase?.removeChannel(channel);
-      window.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearInterval(interval);
     };
   }, [loadData]);

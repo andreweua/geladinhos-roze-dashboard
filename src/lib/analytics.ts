@@ -279,8 +279,11 @@ export function computeDashboardAnalytics(
 
   for (const venda of vendasConcluidas) {
     const items = itemsBySale.get(venda.id) || [];
-    const feeRatePct =
-      BRAND_CONFIG.paymentFeeRates[venda.forma_pagamento] || 0;
+    const basePayFeePct = BRAND_CONFIG.paymentFeeRates[venda.forma_pagamento] || 0;
+    const isIfoodSale =
+      venda.canal_venda === "iFood" ||
+      String(venda.plataforma_delivery || "").toLowerCase().includes("ifood");
+    const feeRatePct = isIfoodSale ? ifoodFeePct : basePayFeePct;
     let vendaCusto = 0;
     let vendaUnidades = 0;
 
@@ -501,7 +504,7 @@ export function computeDashboardAnalytics(
   // Compute DRE por Produto (Product Income Statement) with dynamic iFood fee rate
   const drePorProduto: DreProdutoItem[] = activeProducts.map((prod) => {
     const ficha = fichaMap.get(prod.id);
-    let custoInsumosUn = Number((prod.custo_estimado - 0.35).toFixed(2));
+    let custoInsumosUn = Math.max(0, Number((prod.custo_estimado - 0.35).toFixed(2)));
     let custoEmbalagemUn = 0.05; // R$ 0,05 saquinho 150ml
     let custoOperacionalUn = 0.3;
     let custoTotalUn = prod.custo_estimado;

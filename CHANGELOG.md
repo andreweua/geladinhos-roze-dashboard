@@ -7,6 +7,23 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.10.0] - 2026-12-13
+
+### Corrigido & Reforçado (Execução Completa das 4 Ondas da Auditoria Técnica `/boost`)
+- **Onda 1 — Integridade de Banco, Vendas & Pix**:
+  - Criada migração consolidada idempotente `supabase/migrations/20261213_auditoria_onda1_banco_e_realtime.sql` (`vendas.empresa_id`, `cancelada_em`, `pix_confirmado`, higienização E.164 de chaves Pix e `supabase_realtime`).
+  - Fallback seletivo em `createNewSale` preservando `canal_venda`, `tipo_entrega`, `plataforma_delivery`, `endereco_entrega` e `linha_rota`; checagem de erro em `itens_venda`; criação real de `estoque_lotes` quando ausente; `cancelOrRefundSale` usando `cancelada_em`, guarda de idempotência e restauração de cortesia no Passaporte; `deleteProduct` seguro com fallback `ativo = false`.
+  - Normalização E.164 de chaves Pix telefone + GUI `br.gov.bcb.pix` + omissão do campo `54` quando `amount <= 0` (`src/lib/pix.ts` e `public/estacao-da-ro.html`).
+- **Onda 2 — Vitrine Digital & Pedidos Online**:
+  - Bloqueio efetivo de checkout e encomenda quando `vitrine_aberta = false`, trava contra duplo clique, limpeza automática do carrinho, redirect mobile-safe para WhatsApp, sanitização `escHtml` contra XSS, encerramento de polling após `entregue`/`cancelado`, inclusão de `taxa_entrega` na conversão Site → PDV e correção da desconfirmação de Pix.
+- **Onda 3 — Sincronização Multi-Dispositivo & Financeiro**:
+  - Corrigido `document.addEventListener("visibilitychange")` e `setActiveCompany` no Realtime de `empresas` (`src/App.tsx`); protegido cache `./index.html` no `public/sw.js`; eliminado bug de ressurreição de itens excluídos em `financeService.ts` e `cashShiftService.ts`; corrigido fuso horário BRT em `isDateInRange`; incluída comissão `iFood` e piso zero de `custoInsumosUn` na DRE (`src/lib/analytics.ts`).
+- **Onda 4 — Segurança & Privacidade**:
+  - Removidos backdoors de senha vazia/fraca (`""`, `"admin"`, `"123456"`) e PIN permanente `"1234"` em `src/services/authService.ts`; aplicada checagem `checkSubscriptionAccess` em `loginWithPin`; removidos endereços residenciais e credenciais hardcoded de `src/config/brand.config.ts`; desativada varredura cross-tenant no CRM local (`src/services/customerService.ts`).
+- Versão `v3.10.0` (Build `2026121302`, Android `versionCode 82`).
+
+---
+
 ## [3.9.6] - 2026-12-13
 
 ### Corrigido (Auditoria Multi-Tenant — Remoção de Telefones, Cidades, Chaves Pix e Nomes Fixos)

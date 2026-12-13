@@ -248,39 +248,13 @@ export async function syncLancamentosWithSupabase(
       });
     }
 
-    const toUpload: Record<string, unknown>[] = [];
-    for (const loc of local) {
-      if (!map.has(loc.id)) {
-        toUpload.push({
-          id: loc.id,
-          empresa_id: currentId,
-          tipo: loc.tipo,
-          grupo_dfc: loc.grupo_dfc,
-          categoria: loc.categoria,
-          descricao: loc.descricao,
-          valor: loc.valor,
-          data_vencimento: loc.data_vencimento,
-          data_pagamento: loc.data_pagamento || null,
-          status: loc.status,
-          forma_pagamento: loc.forma_pagamento,
-          recorrente: Boolean(loc.recorrente),
-          observacoes: loc.observacoes || null,
-          created_at: loc.created_at,
-          updated_at: loc.updated_at,
-        });
-        map.set(loc.id, loc);
-      }
-    }
-
-    if (toUpload.length > 0) {
-      await supabase.from("lancamentos_financeiros").upsert(toUpload);
-    }
-
-    const merged = Array.from(map.values()).sort((a, b) =>
+    // Fonte Única de Verdade (Cloud-First): espelha exatamente os lançamentos oficiais do Supabase
+    // (impede ressurreição de lançamentos excluídos em outros aparelhos)
+    const authoritative = Array.from(map.values()).sort((a, b) =>
       b.data_vencimento.localeCompare(a.data_vencimento)
     );
-    saveLancamentosFinanceiros(merged, currentId);
-    return { items: merged, synced: true };
+    saveLancamentosFinanceiros(authoritative, currentId);
+    return { items: authoritative, synced: true };
   } catch (err: any) {
     console.warn("Erro ao sincronizar lançamentos financeiros:", err);
     return { items: local, synced: false, error: err?.message };
@@ -332,16 +306,23 @@ export interface CompleteFinancialStatements {
   };
 }
 
+function toLocalYmd(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 function isDateInRange(dateStr: string | undefined, range: DateFilterRange): boolean {
   if (!dateStr) return false;
   const clean = dateStr.split("T")[0];
   const start =
     range.startDate instanceof Date
-      ? range.startDate.toISOString().split("T")[0]
+      ? toLocalYmd(range.startDate)
       : String(range.startDate).split("T")[0];
   const end =
     range.endDate instanceof Date
-      ? range.endDate.toISOString().split("T")[0]
+      ? toLocalYmd(range.endDate)
       : String(range.endDate).split("T")[0];
   return clean >= start && clean <= end;
 }

@@ -95,46 +95,11 @@ export function getRegisteredCustomers(empresaId?: string): ClienteRecorrente[] 
 }
 
 /**
- * Busca de contingência em outros tenants ou base global para reaproveitamento cadastral (Nome/Telefone),
- * mas NUNCA exporta compras, totais ou preferências entre empresas.
+ * Isolamento Multi-Tenant estrito: nunca varre chaves CRM de outras empresas no localStorage.
  */
 function findCustomerGloballyAcrossAllCompanies(
-  phoneOrNameQuery: string
+  _phoneOrNameQuery: string
 ): { nome: string; telefone: string } | null {
-  try {
-    const cleanDigits = phoneOrNameQuery.replace(/\D/g, "");
-    const cleanQuery = phoneOrNameQuery.trim().toLowerCase();
-
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && (key.includes("_customers_crm_") || key.includes("customers_crm_v1"))) {
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          try {
-            const list = JSON.parse(raw);
-            if (Array.isArray(list)) {
-              for (const c of list) {
-                const cDigits = (c.telefone || "").replace(/\D/g, "");
-                const matchPhone = cleanDigits.length >= 8 && cDigits.includes(cleanDigits);
-                const matchName = cleanQuery.length >= 3 && (c.nome || "").toLowerCase() === cleanQuery;
-
-                if (matchPhone || matchName) {
-                  return {
-                    nome: c.nome || "",
-                    telefone: c.telefone || cleanDigits,
-                  };
-                }
-              }
-            }
-          } catch {
-            // ignore JSON parse error
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.warn("Erro ao buscar cliente globalmente:", err);
-  }
   return null;
 }
 
@@ -442,6 +407,7 @@ export async function revertCustomerSaleStamp(params: {
   telefone?: string;
   valorCompra: number;
   quantidadeGeladinhos: number;
+  restaurarCortesia?: boolean;
 }): Promise<ClienteRecorrente | null> {
   const empresaId = params.empresaId || getActiveCompanyId();
   const cleanPhone = (params.telefone || "").replace(/\D/g, "");
@@ -452,20 +418,20 @@ export async function revertCustomerSaleStamp(params: {
   const customerId =
     cleanPhone.length >= 8
       ? cleanPhone
-      : `name:${rawName.toLowerCase().replace(/\s+/g, "_")}`;
+      : `nome_${rawName.toLowerCase().replace(/\s+/g, "_")}`;
 
   const all = getRegisteredCustomers(empresaId);
   const existingIdx = all.findIndex(
     (c) =>
       c.telefone === customerId ||
       (cleanPhone.length >= 8 && c.telefone.replace(/\D/g, "").endsWith(cleanPhone.slice(-8))) ||
-      (rawName && c.nome.toLowerCase() === rawName.toLowerCase())
+      (rawName && c.nome.toLowerCase().trim() === rawName.toLowerCase())
   );
 
   if (existingIdx === -1) return null;
 
   const existing = all[existingIdx];
-  const qtdEstorno = Math.max(1, Number(params.quantidadeGeladinhos) || 1);
+  const qtdEstorno = Math.max(0, Number(params.quantidadeGeladinhos) || 0);
 
   const newTotalPedidos = Math.max(0, (existing.totalPedidos || 0) - 1);
   const newTotalGasto = Math.max(0, Number(((existing.totalGasto || 0) - (params.valorCompra || 0)).toFixed(2)));
@@ -488,7 +454,8 @@ export async function revertCustomerSaleStamp(params: {
   novosSelosAtuais = Math.max(0, novosSelosAtuais);
 
   const novosCiclosCompletos = Math.max(0, prevCiclos - ciclosRemovidos);
-  const novasRecompensas = Math.max(0, prevRecompensas - ciclosRemovidos);
+  const cortesiaDevolvida = params.restaurarCortesia ? 1 : 0;
+  const novasRecompensas = Math.max(0, prevRecompensas - ciclosRemovidos + cortesiaDevolvida);
 
   const updatedCustomer: ClienteRecorrente = {
     ...existing,

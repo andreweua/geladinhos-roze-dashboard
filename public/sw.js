@@ -1,7 +1,7 @@
 // Service Worker - PereiraLabs Foods PWA
-// Versão do Cache sincronizada com o Build OTA v3.9.6
-const APP_VERSION = "3.9.6";
-const CACHE_NAME = `pereiralabs-pwa-v${APP_VERSION.replace(/\./g, "-")}-build-2026121301`;
+// Versão do Cache sincronizada com o Build OTA v3.10.0
+const APP_VERSION = "3.10.0";
+const CACHE_NAME = `pereiralabs-pwa-v${APP_VERSION.replace(/\./g, "-")}-build-2026121302`;
 
 const PRECACHE_ASSETS = [
   "./",
@@ -68,17 +68,22 @@ self.addEventListener("fetch", (event) => {
   }
 
   // 1. Navegação (HTML principal): SEMPRE busca da rede primeiro para detectar novos deploys OTA
+  // Nunca sobrescreve ./index.html ao navegar para páginas auxiliares (ex.: /estacao-da-ro)
   if (event.request.mode === "navigate") {
+    const isRootAppNav =
+      url.pathname === "/" ||
+      url.pathname.endsWith("/index.html") ||
+      url.pathname.endsWith("/geladinhos-roze-dashboard/");
     event.respondWith(
       fetch(event.request, { cache: "no-cache" })
         .then((response) => {
-          if (response && response.status === 200) {
+          if (response && response.status === 200 && isRootAppNav) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", clone));
           }
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => (isRootAppNav ? caches.match("./index.html") : caches.match(event.request)))
     );
     return;
   }

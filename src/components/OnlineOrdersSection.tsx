@@ -247,6 +247,7 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
         tipo_entrega: order.modalidade === "delivery" ? "DELIVERY" : "NA_ESTACAO",
         plataforma_delivery: "Vitrine Online",
         endereco_entrega: order.endereco,
+        taxa_entrega: order.taxa_entrega > 0 ? order.taxa_entrega : undefined,
         itens: order.itens.map((it) => ({
           produto_id: it.produto_id,
           quantidade: it.quantidade,

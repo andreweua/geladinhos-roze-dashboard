@@ -114,9 +114,9 @@ export interface BrandConfig {
 }
 
 export const BRAND_CONFIG: BrandConfig = {
-  appVersion: "3.9.6",
-  buildNumber: 2026121301,
-  androidVersionCode: 81,
+  appVersion: "3.10.0",
+  buildNumber: 2026121302,
+  androidVersionCode: 82,
   companyName: "Geladinhos Gourmet da Roze",
   shortName: "Roze Gourmet",
   tagline: "Confeitaria Gelada & Sobremesas Artesanais",
@@ -174,23 +174,23 @@ export const BRAND_CONFIG: BrandConfig = {
   },
   basesOperacionais: {
     jau: {
-      nome: "Polo Jaú - SP (Matriz de Produção Artesanal)",
-      responsavel: "Rozana Helena Miguel",
+      nome: "Polo Jaú - SP (Matriz)",
+      responsavel: "Administração Matriz",
       cidade: "Jaú - SP",
-      cep: "17205-210",
-      logradouro: "Rua Ângelo Perlatti, Jardim São Caetano",
-      bairro: "Jardim São Caetano",
+      cep: "17200-000",
+      logradouro: "Jaú - SP",
+      bairro: "Centro",
       tipoPolo: "Matriz de Produção Artesanal & Confeitaria Gelada",
-      telefone: "(14) 98818-3327",
+      telefone: "(14) 99815-3792",
     },
     tresPontas: {
-      nome: "Polo Três Pontas - MG (Inteligência & Suporte)",
-      responsavel: "Andrew Pereira",
+      nome: "Polo Três Pontas - MG (Filial)",
+      responsavel: "Administração Filial",
       cidade: "Três Pontas - MG",
-      cep: "37187-016",
-      logradouro: "Rua Aristides Botrel de Figueiredo, Bairro Santana",
-      bairro: "Santana",
-      tipoPolo: "Polo de Pesquisa de Mercado, Inteligência & Suporte Operacional",
+      cep: "37190-000",
+      logradouro: "Três Pontas - MG",
+      bairro: "Centro",
+      tipoPolo: "Filial & Polo Operacional",
     },
   },
   chartColors: {
@@ -208,9 +208,9 @@ export const BRAND_CONFIG: BrandConfig = {
     },
   },
   rscGtinConfig: {
-    email: "ANDREWEUA@GMAIL.COM",
-    defaultPassword: "Eute@m@2026",
-    autoAuth: true,
+    email: "",
+    defaultPassword: "",
+    autoAuth: false,
   },
   developerCredit: {
     studio: "PereiraLabs",

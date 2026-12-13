@@ -1433,6 +1433,7 @@ export interface NewSalePayload {
   pix_qrcode?: string;
   pix_copia_cola?: string;
   venda_id?: string;
+  taxa_entrega?: number;
   resgatar_viagem_gratis?: boolean;
   itens: Array<{
     produto_id: string;
@@ -1472,6 +1473,11 @@ export async function createNewSale(
 
   if (preparedItems.length === 0) {
     throw new Error("Não é possível finalizar venda com carrinho vazio. Selecione pelo menos 1 produto.");
+  }
+
+  // Inclui taxa de entrega no valor total da venda quando informada (ex.: pedido online delivery)
+  if (typeof payload.taxa_entrega === "number" && payload.taxa_entrega > 0) {
+    valorTotal = Number((valorTotal + payload.taxa_entrega).toFixed(2));
   }
 
   // Agrupa quantidades totais por produto (caso haja item pago + unidade cortesia do mesmo sabor)
@@ -1544,12 +1550,27 @@ export async function createNewSale(
         "Ajustando payload de venda para compatibilidade com o schema remoto do Supabase."
       );
       const safeData = { ...saleInsertData };
-      delete safeData.canal_venda;
-      delete safeData.empresa_id;
-      delete safeData.tipo_entrega;
-      delete safeData.plataforma_delivery;
-      delete safeData.endereco_entrega;
-      delete safeData.linha_rota;
+      const errMsgLower = (vendaErr.message || "").toLowerCase();
+      // Fallback SELETIVO: remove apenas a(s) coluna(s) que realmente faltam no schema remoto,
+      // preservando canal_venda, tipo_entrega, plataforma_delivery, endereco_entrega e linha_rota!
+      const optionalCols = [
+        "empresa_id",
+        "canal_venda",
+        "tipo_entrega",
+        "plataforma_delivery",
+        "endereco_entrega",
+        "linha_rota",
+      ];
+      let removedSpecific = false;
+      for (const col of optionalCols) {
+        if (errMsgLower.includes(col)) {
+          delete safeData[col];
+          removedSpecific = true;
+        }
+      }
+      if (!removedSpecific) {
+        delete safeData.empresa_id;
+      }
       const retry = await supabase
         .from("vendas")
         .insert(safeData)
@@ -1571,7 +1592,10 @@ export async function createNewSale(
         quantidade: i.quantidade,
         preco_unitario: i.preco_unitario,
       }));
-      await supabase.from("itens_venda").insert(itemsToInsert);
+      const { error: itemsErr } = await supabase.from("itens_venda").insert(itemsToInsert);
+      if (itemsErr) {
+        console.error("Erro ao gravar itens_venda no Supabase:", itemsErr.message);
+      }
 
       // Salva / atualiza histórico do cliente no CRM com escopo restrito à empresa atual
       if (saleStatus === "concluida" && (payload.cliente_nome || payload.cliente_telefone)) {
@@ -1601,10 +1625,10 @@ export async function createNewSale(
           const lote = current.estoqueLotes.find(
             (e) => e.produto_id === produtoId
           );
-          if (lote) {
-            const novaQtd = permitirEstoqueNegativo
-              ? lote.quantidade_disponivel - totalQtd
-              : Math.max(0, lote.quantidade_disponivel - totalQtd);
+          const novaQtd = permitirEstoqueNegativo
+            ? (lote?.quantidade_disponivel ?? 0) - totalQtd
+            : Math.max(0, (lote?.quantidade_disponivel ?? 0) - totalQtd);
+          if (lote && !String(lote.id).startsWith("est-")) {
             await supabase
               .from("estoque_lotes")
               .update({
@@ -1612,6 +1636,12 @@ export async function createNewSale(
                 updated_at: new Date().toISOString(),
               })
               .eq("id", lote.id);
+          } else {
+            await supabase.from("estoque_lotes").insert({
+              produto_id: produtoId,
+              quantidade_disponivel: novaQtd,
+              updated_at: new Date().toISOString(),
+            });
           }
         }
       }
@@ -1795,26 +1825,33 @@ export async function cancelOrRefundSale(
   const current = await fetchDashboardData();
   const nowIso = new Date().toISOString();
   const vendaAlvo = current.vendas.find((v) => v.id === vendaId);
+
+  // Guarda de idempotência: impede re-cancelar venda já cancelada (evita inflar estoque ou estornar selos 2x)
+  if (vendaAlvo?.status === "cancelada") {
+    return current;
+  }
+
   const eraConcluidaAlvo = vendaAlvo?.status === "concluida";
   const itensAlvo = current.itensVenda.filter((i) => i.venda_id === vendaId);
-  const qtdGeladinhosEstorno = itensAlvo.reduce((acc, i) => acc + (Number(i.quantidade) || 0), 0);
+  const qtdGeladinhosPagosEstorno = itensAlvo
+    .filter((i) => Number(i.preco_unitario) > 0)
+    .reduce((acc, i) => acc + (Number(i.quantidade) || 0), 0);
+  const tinhaCortesiaResgatada = itensAlvo.some((i) => Number(i.preco_unitario) === 0);
 
   if (current.source === "supabase" && supabase) {
+    // Usa o nome real das colunas no Supabase (cancelada_em + motivo_cancelamento)
     const { error: fullCancelErr } = await supabase
       .from("vendas")
       .update({
         status: "cancelada",
         motivo_cancelamento: motivo,
-        data_cancelamento: nowIso,
-        estornou_estoque: devolverAoEstoque,
+        cancelada_em: nowIso,
       })
       .eq("id", vendaId);
 
-    // Fallback seguro caso colunas extras (data_cancelamento / motivo_cancelamento / estornou_estoque)
-    // ainda não existam na tabela vendas do Supabase — garante que status='cancelada' SEMPRE seja gravado!
     if (fullCancelErr) {
       console.warn(
-        "Colunas extras de cancelamento ausentes no Supabase; aplicando fallback status='cancelada':",
+        "Fallback de cancelamento no Supabase (gravando apenas status='cancelada'):",
         fullCancelErr.message
       );
       await supabase
@@ -1823,22 +1860,28 @@ export async function cancelOrRefundSale(
         .eq("id", vendaId);
     }
 
-    if (devolverAoEstoque) {
+    // Só devolve ao estoque se a venda estava concluída (vendas pendentes nunca baixaram estoque)
+    if (devolverAoEstoque && eraConcluidaAlvo) {
       const { data: itens } = await supabase
         .from("itens_venda")
         .select("produto_id, quantidade")
         .eq("venda_id", vendaId);
 
       if (itens) {
+        const devolverPorProduto = new Map<string, number>();
         for (const item of itens) {
-          const lote = current.estoqueLotes.find(
-            (e) => e.produto_id === item.produto_id
+          devolverPorProduto.set(
+            item.produto_id,
+            (devolverPorProduto.get(item.produto_id) || 0) + (Number(item.quantidade) || 0)
           );
-          if (lote) {
+        }
+        for (const [produtoId, qtdDevolver] of devolverPorProduto.entries()) {
+          const lote = current.estoqueLotes.find((e) => e.produto_id === produtoId);
+          if (lote && !String(lote.id).startsWith("est-")) {
             await supabase
               .from("estoque_lotes")
               .update({
-                quantidade_disponivel: lote.quantidade_disponivel + item.quantidade,
+                quantidade_disponivel: lote.quantidade_disponivel + qtdDevolver,
                 updated_at: nowIso,
               })
               .eq("id", lote.id);
@@ -1847,14 +1890,15 @@ export async function cancelOrRefundSale(
       }
     }
 
-    // Estorna automaticamente os selos do Passaporte da Estrada Real na nuvem + local
+    // Estorna automaticamente os selos pagos (e devolve cortesia se havia resgate) no Passaporte
     if (eraConcluidaAlvo && vendaAlvo && (vendaAlvo.cliente_telefone || vendaAlvo.cliente_nome)) {
       await revertCustomerSaleStamp({
         empresaId: vendaAlvo.empresaId || getActiveCompanyId(),
         nome: vendaAlvo.cliente_nome,
         telefone: vendaAlvo.cliente_telefone,
         valorCompra: vendaAlvo.valor_total,
-        quantidadeGeladinhos: qtdGeladinhosEstorno || 1,
+        quantidadeGeladinhos: qtdGeladinhosPagosEstorno,
+        restaurarCortesia: tinhaCortesiaResgatada,
       });
     }
 
@@ -2452,9 +2496,15 @@ export async function deleteProduct(
 
   if (checkIsSupabaseConfigured() && supabase) {
     try {
-      await supabase.from("fichas_tecnicas").delete().eq("produto_id", produtoId);
-      await supabase.from("estoque_lotes").delete().eq("produto_id", produtoId);
-      await supabase.from("produtos").delete().eq("id", produtoId);
+      // Tenta excluir o produto primeiro (se houver FK em itens_venda, desativa em vez de corromper ficha/estoque!)
+      const { error: prodDelErr } = await supabase.from("produtos").delete().eq("id", produtoId);
+      if (prodDelErr) {
+        console.warn("Produto possui histórico de vendas; inativando com segurança (ativo=false):", prodDelErr.message);
+        await supabase.from("produtos").update({ ativo: false }).eq("id", produtoId);
+      } else {
+        await supabase.from("fichas_tecnicas").delete().eq("produto_id", produtoId);
+        await supabase.from("estoque_lotes").delete().eq("produto_id", produtoId);
+      }
     } catch (err) {
       console.warn("Erro ao excluir produto do Supabase:", err);
     }

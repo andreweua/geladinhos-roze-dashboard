@@ -313,33 +313,8 @@ export async function syncCashShiftsWithSupabase(empresaId?: string): Promise<{
       });
     }
 
-    // Envia turnos locais que ainda não existem na nuvem
-    const allLocal: CashShift[] = [
-      ...(localCurrent ? [localCurrent] : []),
-      ...localHistory,
-    ];
-    const toUpload: Record<string, unknown>[] = [];
-    for (const loc of allLocal) {
-      if (!remoteMap.has(loc.id)) {
-        toUpload.push({
-          id: loc.id,
-          empresa_id: compId,
-          operador_nome: loc.operadorNome,
-          data_abertura: loc.dataAbertura,
-          data_fechamento: loc.dataFechamento || null,
-          status: loc.status,
-          abertura: loc.abertura,
-          fechamento: loc.fechamento || null,
-          updated_at: new Date().toISOString(),
-        });
-        remoteMap.set(loc.id, loc);
-      }
-    }
-
-    if (toUpload.length > 0) {
-      await supabase.from("turnos_caixa").upsert(toUpload);
-    }
-
+    // Fonte Única de Verdade (Cloud-First): espelha exatamente os turnos oficiais do Supabase
+    // (abertura e fechamento já gravam diretamente na nuvem)
     const merged = Array.from(remoteMap.values()).sort(
       (a, b) => new Date(b.dataAbertura).getTime() - new Date(a.dataAbertura).getTime()
     );

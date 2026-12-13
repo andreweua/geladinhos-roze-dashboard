@@ -1,8 +1,11 @@
 {
-  "version": "3.9.6",
-  "build": 2026121301,
-  "releaseDate": "2026-12-13T00:05:00.000Z",
+  "version": "3.10.0",
+  "build": 2026121302,
+  "releaseDate": "2026-12-13T00:50:00.000Z",
   "features": [
-    "Auditoria completa Multi-Tenant: removidos todos os telefones, chaves Pix, cidades e nomes antigos fixos (hardcoded) de comprovantes WhatsApp, bilhetes PDF, link permanente do cupom, listas de compras e mensagens do PDV — agora tudo puxa 100% do cadastro da empresa ativa"
+    "Onda 1 (Banco, Vendas & Pix): fallback seletivo de vendas preservando delivery/canal, cancelamento usando cancelada_em + idempotência + devolução de cortesia, exclusão segura de produtos e normalização E.164 de chaves Pix",
+    "Onda 2 (Vitrine & Pedidos Online): bloqueio real com vitrine fechada, proteção XSS, trava de duplo clique, limpeza do carrinho, taxa de entrega no PDV e correção do toggle Pix confirmado",
+    "Onda 3 (Sync & Financeiro): visibilitychange no document, proteção de cache no sw.js, eliminação de ressurreição de itens excluídos, correção do fuso BRT após 21h e comissão iFood na DRE",
+    "Onda 4 (Segurança & Privacidade): remoção de backdoors de senha/PIN, bloqueio de PIN em empresa suspensa, remoção de dados pessoais/senhas hardcoded e isolamento estrito do CRM"
   ]
 }
