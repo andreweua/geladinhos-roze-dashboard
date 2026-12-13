@@ -1,9 +1,8 @@
 {
-  "version": "3.10.1",
-  "build": 2026121303,
-  "releaseDate": "2026-12-13T01:28:00.000Z",
+  "version": "3.10.2",
+  "build": 2026121304,
+  "releaseDate": "2026-12-13T19:05:00.000Z",
   "features": [
-    "PDV: quando 'Identificar Passageiro / Cliente' estiver marcado, obriga preencher WhatsApp (com DDD) e Nome (basta desmarcar para venda rápida anônima LGPD)",
-    "PDV: novo seletor de Data/Hora da Venda com suporte a lançamentos retroativos (deixe em branco para usar Agora em tempo real)"
+    "Pix BACEN padronizado no PDV e no Site com descrição da venda e código sequencial crescente do dia: #AAAAMMDD-pa-001 (PDV Adm), #AAAAMMDD-pv-001 (PDV Vendedor) e #AAAAMMDD-s-001 (Site)"
   ]
 }

@@ -1116,10 +1116,10 @@
 
     function buildDatePrefix() {
       const now = new Date();
-      const yy = String(now.getFullYear()).slice(-2);
+      const yyyy = String(now.getFullYear());
       const mm = String(now.getMonth() + 1).padStart(2, "0");
       const dd = String(now.getDate()).padStart(2, "0");
-      return `${yy}${mm}${dd}`;
+      return `${yyyy}${mm}${dd}`;
     }
 
     async function prepareDailyOrderCode() {
@@ -1139,8 +1139,9 @@
         seq = (new Date().getMinutes() * 10 + (new Date().getSeconds() % 10)) % 999 || 1;
       }
       const seqStr = String(seq).padStart(3, "0");
-      activeOrderCode = `#${datePrefix}-${seqStr}`;
-      activePixTxId = `${datePrefix}${seqStr}`;
+      // Padrão oficial: #AAAAMMDD-s-001 (Site) e txid BACEN: AAAAMMDDS001
+      activeOrderCode = `#${datePrefix}-s-${seqStr}`;
+      activePixTxId = `${datePrefix}S${seqStr}`;
     }
 
     function brl(v) {
@@ -1211,15 +1212,26 @@
       return trimmed;
     }
 
-    function buildBacenPixPayload({ pixKey, merchantName, merchantCity, amount, txId }) {
+    function sanitizePixDescription(str, maxLen) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Za-z0-9 #\-]/g, "")
+        .trim()
+        .slice(0, maxLen);
+    }
+
+    function buildBacenPixPayload({ pixKey, merchantName, merchantCity, amount, txId, description }) {
       const key = normalizePixKey(pixKey);
       const name = sanitizePixText(merchantName || "ESTACAO DA RO", 25) || "ESTACAO DA RO";
       const city = sanitizePixText(merchantCity || "JAU", 15) || "JAU";
       const cleanTxId = String(txId || "ESTACAORO").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "ESTACAORO";
+      const cleanDesc = sanitizePixDescription(description || "", 40);
 
       const gui = emvField("00", "br.gov.bcb.pix");
       const keyField = emvField("01", key);
-      const merchantAccountInfo = emvField("26", `${gui}${keyField}`);
+      const descField = cleanDesc ? emvField("02", cleanDesc) : "";
+      const merchantAccountInfo = emvField("26", `${gui}${keyField}${descField}`);
 
       let payload =
         emvField("00", "01") + // Payload Format Indicator
@@ -1261,9 +1273,9 @@
 
       if (!activePixTxId) {
         const dp = buildDatePrefix();
-        const fallbackSeq = String((Date.now() % 900) + 100);
-        activeOrderCode = `#${dp}-${fallbackSeq}`;
-        activePixTxId = `${dp}${fallbackSeq}`;
+        const fallbackSeq = "001";
+        activeOrderCode = `#${dp}-s-${fallbackSeq}`;
+        activePixTxId = `${dp}S${fallbackSeq}`;
       }
 
       const txId = activePixTxId;
@@ -1272,7 +1284,8 @@
         merchantName: storeInfo.nome,
         merchantCity: storeInfo.cidade.split("-")[0].trim() || "JAU",
         amount: totalVal,
-        txId
+        txId,
+        description: `Pedido ${activeOrderCode}`
       });
 
       const txLabel = document.getElementById("pixTxIdLabel");

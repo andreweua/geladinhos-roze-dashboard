@@ -47,7 +47,6 @@ import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
 import { buildDailySaleCode, generatePixPayload } from "@/lib/pix";
 import { EstoquePorProduto, PaymentMethod, CanalVenda } from "@/types/dashboard";
 import { getLocalSnapshot, NewSalePayload } from "@/services/dataService";
-import { getCurrentUser } from "@/services/authService";
 import { CashShift } from "@/services/cashShiftService";
 import {
   searchCustomers,
