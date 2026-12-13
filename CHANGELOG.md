@@ -7,6 +7,18 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.10.2] - 2026-12-13
+
+### Melhorado (Código de Venda & Descrição Pix Padronizados por Origem e Sequência Diária)
+- **Padrão Unificado `#AAAAMMDD-local-SEQ` no PDV e no Site (`src/lib/pix.ts`, `src/components/PointOfSaleModal.tsx`, `src/services/stonePixService.ts`, `public/estacao-da-ro.html`)**:
+  - **PDV Administrador:** `#20261213-pa-001` (`txid`: `20261213PA001`)
+  - **PDV Vendedor / Operador:** `#20261213-pv-001` (`txid`: `20261213PV001`)
+  - **Site / Vitrine Digital:** `#20261213-s-001` (`txid`: `20261213S001`)
+  - Embutido tanto na **descrição oficial do Pix (campo EMV `26-02`: `Pedido #20261213-pa-001`)** quanto no **identificador `txid` (`62-05`)**, com numeração sequencial crescente diária (`001`, `002`, `003`...).
+- Versão `v3.10.2` (Build `2026121304`, Android `versionCode 84`).
+
+---
+
 ## [3.10.1] - 2026-12-13
 
 ### Adicionado & Melhorado (Validação de Identificação no PDV & Vendas Retroativas)

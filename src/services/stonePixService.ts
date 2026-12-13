@@ -12,6 +12,7 @@ import { PaymentMethod } from "@/types/dashboard";
 export interface CreateStonePixParams {
   amount: number;
   description: string;
+  txId?: string;
   cliente_nome?: string;
   cliente_telefone?: string;
   pixKey?: string;
@@ -56,11 +57,11 @@ export async function createStonePixCharge(
 
   const now = new Date();
   const nowIso = now.toISOString();
-  const yy = String(now.getFullYear()).slice(-2);
+  const yyyy = String(now.getFullYear());
   const mm = String(now.getMonth() + 1).padStart(2, "0");
   const dd = String(now.getDate()).padStart(2, "0");
-  const seq4 = String(now.getTime()).slice(-4);
-  const txid = `${yy}${mm}${dd}${seq4}`;
+  const fallbackTxid = `${yyyy}${mm}${dd}PA001`;
+  const txid = (params.txId || fallbackTxid).replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || fallbackTxid;
   const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
 
   // 1. Tentativa via Edge Function no Supabase (se configurado)

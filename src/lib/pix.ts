@@ -35,6 +35,38 @@ export function normalizeEMVText(text: string, maxLength: number): string {
 }
 
 /**
+ * Normalizes Pix description (field 26-02) keeping ASCII printable chars including '#' and '-'
+ */
+export function normalizeEMVDescription(text: string, maxLength: number): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9 #\-]/g, "")
+    .trim()
+    .slice(0, maxLength);
+}
+
+/**
+ * Gera o padrão oficial de código de venda e txid BACEN:
+ * - Código visual / Descrição Pix (26-02): #AAAAMMDD-local-SEQ (ex: #20261213-pa-001, #20261213-pv-001, #20261213-s-001)
+ * - Identificador txid BACEN (62-05): AAAAMMDDLOCAL001 (alfanumérico, ex: 20261213PA001)
+ */
+export function buildDailySaleCode(
+  origin: "pa" | "pv" | "s",
+  dailySeq: number,
+  refDate: Date = new Date()
+): { orderCode: string; txId: string; pixDescription: string } {
+  const yyyy = String(refDate.getFullYear());
+  const mm = String(refDate.getMonth() + 1).padStart(2, "0");
+  const dd = String(refDate.getDate()).padStart(2, "0");
+  const seqStr = String(Math.max(1, dailySeq)).padStart(3, "0");
+  const orderCode = `#${yyyy}${mm}${dd}-${origin}-${seqStr}`;
+  const txId = `${yyyy}${mm}${dd}${origin.toUpperCase()}${seqStr}`;
+  const pixDescription = `Pedido ${orderCode}`;
+  return { orderCode, txId, pixDescription };
+}
+
+/**
  * Computes the 16-bit CRC (CCITT polynomial 0x1021, initial 0xFFFF) required by EMV BR Code
  */
 export function computeCRC16(str: string): string {
@@ -116,7 +148,7 @@ export function generatePixPayload(params: PixPayloadParams): {
   // ID 26: Merchant Account Information - Pix (GUI minúsculo conforme manual BACEN)
   let sub26 = formatEMV("00", "br.gov.bcb.pix") + formatEMV("01", cleanKey);
   if (params.description) {
-    const cleanDesc = normalizeEMVText(params.description, 40);
+    const cleanDesc = normalizeEMVDescription(params.description, 40);
     if (cleanDesc) sub26 += formatEMV("02", cleanDesc);
   }
   const part26 = formatEMV("26", sub26);

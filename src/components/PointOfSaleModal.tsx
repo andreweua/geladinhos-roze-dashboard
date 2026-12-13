@@ -44,9 +44,10 @@ import { QRCodeSVG } from "qrcode.react";
 import { BRAND_CONFIG, getCustomBrandConfig } from "@/config/brand.config";
 import { formatCurrency, formatNumber, PAYMENT_METHOD_LABELS, parseLocaleNumber } from "@/lib/utils";
 import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
-import { generatePixPayload } from "@/lib/pix";
+import { buildDailySaleCode, generatePixPayload } from "@/lib/pix";
 import { EstoquePorProduto, PaymentMethod, CanalVenda } from "@/types/dashboard";
-import { NewSalePayload } from "@/services/dataService";
+import { getLocalSnapshot, NewSalePayload } from "@/services/dataService";
+import { getCurrentUser } from "@/services/authService";
 import { CashShift } from "@/services/cashShiftService";
 import {
   searchCustomers,
@@ -320,17 +321,33 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
     "JAU"
   ).trim();
 
+  // Código sequencial diário no padrão oficial #AAAAMMDD-local-SEQ (pa = PDV Adm, pv = PDV Vendedor)
+  const dailyOrderCodeInfo = useMemo(() => {
+    const user = getCurrentUser();
+    const origin: "pa" | "pv" = user?.role === "admin" ? "pa" : "pv";
+    const refDate = saleDateTime ? new Date(saleDateTime) : new Date();
+    const refYmd = `${refDate.getFullYear()}-${String(refDate.getMonth() + 1).padStart(2, "0")}-${String(refDate.getDate()).padStart(2, "0")}`;
+    const snap = getLocalSnapshot(activeEmpresaId);
+    const sameDayCount = (snap.vendas || []).filter((v) => {
+      const vd = new Date(v.data_venda);
+      const vYmd = `${vd.getFullYear()}-${String(vd.getMonth() + 1).padStart(2, "0")}-${String(vd.getDate()).padStart(2, "0")}`;
+      return vYmd === refYmd;
+    }).length;
+    return buildDailySaleCode(origin, sameDayCount + 1, refDate);
+  }, [isOpen, activeEmpresaId, saleDateTime, step]);
+
   // Dynamic Pix BR Code Payload fallback
   const pixData = useMemo(() => {
-    if (totalVenda <= 0) return { payload: "", txId: "", cleanKey: effectivePixKey };
+    if (totalVenda <= 0) return { payload: "", txId: dailyOrderCodeInfo.txId, cleanKey: effectivePixKey };
     return generatePixPayload({
       pixKey: effectivePixKey,
       merchantName: effectiveMerchantName,
       merchantCity: effectiveMerchantCity,
       amount: totalVenda,
-      description: `Pedido ${totalUnidades}x ${effectiveMerchantName}`,
+      txId: dailyOrderCodeInfo.txId,
+      description: dailyOrderCodeInfo.pixDescription,
     });
-  }, [totalVenda, totalUnidades, effectivePixKey, effectiveMerchantName, effectiveMerchantCity]);
+  }, [totalVenda, effectivePixKey, effectiveMerchantName, effectiveMerchantCity, dailyOrderCodeInfo]);
 
   // Efeito para gerar cobrança dinâmica Pix assim que entra no passo de pagamento
   useEffect(() => {
@@ -339,7 +356,8 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       setIsGeneratingPix(true);
       createStonePixCharge({
         amount: totalVenda,
-        description: `Pedido ${totalUnidades}x ${effectiveMerchantName}`,
+        description: dailyOrderCodeInfo.pixDescription,
+        txId: dailyOrderCodeInfo.txId,
         cliente_nome: clienteNome.trim() || undefined,
         cliente_telefone: clienteTelefone.trim() || undefined,
         pixKey: effectivePixKey,
@@ -472,7 +490,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       )
       .join("\n");
 
-    const message = `🍧 *${effectiveMerchantName.toUpperCase()} — NOVO PEDIDO* 🍧\n\nOlá, *${greetingName}*! Seu pedido foi registrado com sucesso:\n\n${itemsSummary}\n\n💰 *Total do Pedido: ${formatCurrency(
+    const message = `🍧 *${effectiveMerchantName.toUpperCase()} — NOVO PEDIDO* 🍧\n\n🧾 *Código da Venda:* ${dailyOrderCodeInfo.orderCode}\nOlá, *${greetingName}*! Seu pedido foi registrado com sucesso:\n\n${itemsSummary}\n\n💰 *Total do Pedido: ${formatCurrency(
       totalVenda
     )}*\n💳 Forma de Pagamento: *Pix (Padrão Banco Central)*\n🆔 Identificador (txid): \`${activeTxId}\`\n\n🔑 *Pix Copia e Cola:*\n\`\`\`\n${activePixPayload}\n\`\`\`\n\nChave Pix Direta: *${effectivePixKey}* (${effectiveMerchantName})\n\nAssim que você efetuar o pagamento, envie o comprovante aqui para separarmos o seu pedido na hora! 🛵✨`;
 
