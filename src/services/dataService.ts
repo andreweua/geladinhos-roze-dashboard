@@ -1433,6 +1433,7 @@ export interface NewSalePayload {
   pix_qrcode?: string;
   pix_copia_cola?: string;
   venda_id?: string;
+  data_venda?: string;
   taxa_entrega?: number;
   resgatar_viagem_gratis?: boolean;
   itens: Array<{
@@ -1507,10 +1508,12 @@ export async function createNewSale(
   }
 
   const saleStatus = payload.status || "concluida";
+  const saleDateIso = payload.data_venda || new Date().toISOString();
 
   if (current.source === "supabase" && supabase) {
     const saleInsertData: Record<string, unknown> = {
       empresa_id: currentId,
+      data_venda: saleDateIso,
       forma_pagamento: payload.forma_pagamento,
       canal_venda: payload.canal_venda || "Balcao",
       tipo_entrega: payload.tipo_entrega || "NA_ESTACAO",
@@ -1665,7 +1668,7 @@ export async function createNewSale(
     plataforma_delivery: payload.plataforma_delivery,
     endereco_entrega: payload.endereco_entrega?.trim() || undefined,
     linha_rota: payload.linha_rota,
-    data_venda: nowIso,
+    data_venda: saleDateIso,
     forma_pagamento: payload.forma_pagamento,
     valor_total: valorTotal,
     status: saleStatus,

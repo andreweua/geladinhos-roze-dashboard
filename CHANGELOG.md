@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.10.1] - 2026-12-13
+
+### Adicionado & Melhorado (Validação de Identificação no PDV & Vendas Retroativas)
+- **Validação Condicional LGPD no PDV (`src/components/PointOfSaleModal.tsx`)**:
+  - Quando a caixinha **Identificar Passageiro / Cliente** estiver ativada, o PDV agora obriga preencher **WhatsApp (com DDD)** e **Nome** antes de avançar para pagamento ou finalizar; desmarcando a opção, a venda rápida anônima segue liberada normalmente.
+- **Seletor de Data/Hora da Venda — Lançamento Retroativo (`src/components/PointOfSaleModal.tsx`, `src/services/dataService.ts`)**:
+  - Novo campo **Data/Hora da Venda** no PDV (padrão vazio = *Agora em tempo real*) permitindo registrar vendas de dias anteriores com gravação fiel de `data_venda` no Supabase, gráficos, DRE e DFC.
+- Versão `v3.10.1` (Build `2026121303`, Android `versionCode 83`).
+
+---
+
 ## [3.10.0] - 2026-12-13
 
 ### Corrigido & Reforçado (Execução Completa das 4 Ondas da Auditoria Técnica `/boost`)

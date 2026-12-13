@@ -136,6 +136,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
   const [identificarCliente, setIdentificarCliente] = useState<boolean>(true);
   const [clienteNome, setClienteNome] = useState<string>("");
   const [clienteTelefone, setClienteTelefone] = useState<string>("");
+  const [saleDateTime, setSaleDateTime] = useState<string>(""); // Vazio = Agora (tempo real); preenchido = Venda retroativa
   const [selectedCustomer, setSelectedCustomer] = useState<ClienteRecorrente | null>(null);
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
 
@@ -288,6 +289,11 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
     totalUnidades === 0 ||
     (!freeTripDiscountItem && totalVenda <= 0);
   const hasStockViolation = !allowNegativeStock && produtosSemEstoque.length > 0;
+  // Se "Identificar Passageiro / Cliente" estiver marcado, obriga informar Nome e WhatsApp (desmarque para venda rápida anônima)
+  const isCustomerDataMissing =
+    identificarCliente &&
+    (!clienteNome.trim() || clienteTelefone.replace(/\D/g, "").length < 8);
+  const resolvedSaleDateIso = saleDateTime ? new Date(saleDateTime).toISOString() : undefined;
 
   const custoTotalVenda = useMemo(() => {
     return selectedItems.reduce(
@@ -382,6 +388,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
           endereco_entrega: tipoEntrega === "DELIVERY" ? enderecoEntrega.trim() || undefined : undefined,
           linha_rota: rotaLinha,
           status: "concluida",
+          data_venda: resolvedSaleDateIso,
           pix_txid: stonePixData.txid,
           pix_copia_cola: stonePixData.copia_e_cola,
           resgatar_viagem_gratis: Boolean(freeTripDiscountItem),
@@ -487,6 +494,12 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       alert("Venda bloqueada: Não é permitido vender produtos sem estoque ou acima do saldo disponível.");
       return;
     }
+    // Trava de segurança: exige dados do cliente quando a identificação estiver ativada
+    if (isCustomerDataMissing) {
+      alert("Preencha o Nome e o WhatsApp do cliente ou desmarque 'Identificar Passageiro / Cliente' para venda rápida anônima.");
+      return;
+    }
+
     if (!currentShift) {
       if (onOpenCashShift) {
         onClose();
@@ -511,6 +524,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
         endereco_entrega: tipoEntrega === "DELIVERY" ? enderecoEntrega.trim() || undefined : undefined,
         linha_rota: rotaLinha,
         status: "concluida",
+        data_venda: resolvedSaleDateIso,
         pix_txid: stonePixData.txid,
         pix_copia_cola: stonePixData.copia_e_cola,
         resgatar_viagem_gratis: Boolean(freeTripDiscountItem),
@@ -546,6 +560,12 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       return;
     }
 
+    // Trava de segurança: exige dados do cliente quando a identificação estiver ativada
+    if (isCustomerDataMissing) {
+      alert("Preencha o Nome e o WhatsApp do cliente ou desmarque 'Identificar Passageiro / Cliente' para venda rápida anônima.");
+      return;
+    }
+
     if (!currentShift) {
       if (onOpenCashShift) {
         onClose();
@@ -567,6 +587,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
         endereco_entrega: tipoEntrega === "DELIVERY" ? enderecoEntrega.trim() || undefined : undefined,
         linha_rota: rotaLinha,
         status: "concluida",
+        data_venda: resolvedSaleDateIso,
         pix_txid: paymentMethod === "Pix" ? activeTxId : undefined,
         pix_copia_cola: paymentMethod === "Pix" ? activePixPayload : undefined,
         resgatar_viagem_gratis: Boolean(freeTripDiscountItem),
@@ -576,6 +597,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       // Reset and close
       setQuantities({});
       setApplyFreeTripRedemption(false);
+      setSaleDateTime("");
       setClienteNome("");
       setClienteTelefone("");
       setEnderecoEntrega("");
@@ -746,7 +768,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
           </button>
           <button
             type="button"
-            disabled={totalUnidades === 0}
+            disabled={totalUnidades === 0 || isCustomerDataMissing}
             onClick={() => setStep("payment")}
             className={`flex-1 py-2.5 text-center transition-colors border-b-2 disabled:opacity-50 ${
               step === "payment"
@@ -989,14 +1011,14 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
                             }
                           }}
                           onFocus={() => setShowSuggestions(true)}
-                          placeholder="Ex: 14988183327"
+                          placeholder="Ex: (14) 99999-9999"
                           className="w-full rounded-lg border border-input bg-background px-3 py-1.5 text-xs focus:border-primary focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                          Nome do Cliente / Passageiro:
+                          Nome do Cliente / Passageiro: *
                         </label>
                         <input
                           type="text"
@@ -1011,8 +1033,49 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
                         />
                       </div>
                     </div>
+
+                    {isCustomerDataMissing && (
+                      <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                        ⚠️ Preencha <strong>WhatsApp (com DDD)</strong> e <strong>Nome</strong> para pontuar no Passaporte — ou desmarque a caixinha acima para venda rápida anônima.
+                      </div>
+                    )}
                   </>
                 )}
+
+                {/* Seletor de Data/Hora da Venda (suporte a lançamento retroativo) */}
+                <div className="pt-2 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-foreground">
+                      📅 Data/Hora da Venda:
+                    </span>
+                    {saleDateTime ? (
+                      <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        Lançamento Retroativo
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground">
+                        Agora (tempo real)
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="datetime-local"
+                      value={saleDateTime}
+                      onChange={(e) => setSaleDateTime(e.target.value)}
+                      className="rounded-lg border border-input bg-background px-2.5 py-1 text-[11px] text-foreground focus:border-primary focus:outline-none"
+                    />
+                    {saleDateTime && (
+                      <button
+                        type="button"
+                        onClick={() => setSaleDateTime("")}
+                        className="rounded-lg border border-border bg-secondary px-2 py-1 text-[10px] font-bold text-foreground hover:bg-secondary/80"
+                      >
+                        Usar Agora
+                      </button>
+                    )}
+                  </div>
+                </div>
 
                 {/* Auto-suggest dropdown when searching or typing */}
                 {identificarCliente && showSuggestions && matchingCustomers.length > 0 && (
@@ -1735,12 +1798,14 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
             ) : step === "cart" ? (
               <button
                 type="button"
-                disabled={isCartEmpty || hasStockViolation}
+                disabled={isCartEmpty || hasStockViolation || isCustomerDataMissing}
                 onClick={() => setStep("payment")}
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
                 title={
                   hasStockViolation
                     ? "Existem produtos sem estoque suficiente no carrinho"
+                    : isCustomerDataMissing
+                    ? "Preencha Nome e WhatsApp do cliente ou desmarque 'Identificar Passageiro / Cliente'"
                     : isCartEmpty
                     ? "Selecione pelo menos um item para continuar"
                     : "Avançar para pagamento"
@@ -1752,7 +1817,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
             ) : (
               <button
                 type="button"
-                disabled={isSubmitting || isCartEmpty || hasStockViolation}
+                disabled={isSubmitting || isCartEmpty || hasStockViolation || isCustomerDataMissing}
                 onClick={handleConfirmAndFinalizeSale}
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 title={
