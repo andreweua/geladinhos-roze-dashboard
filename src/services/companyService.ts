@@ -535,11 +535,14 @@ export async function syncCompaniesWithSupabase(): Promise<{
     }
 
     const local = getLocalCompanies();
-    const updatedList = [...local];
-    let changed = false;
+    const localMap = new Map<string, Company>();
+    local.forEach((c) => localMap.set(c.id, c));
 
     if (Array.isArray(data) && data.length > 0) {
-      data.forEach((row: any) => {
+      // Nuvem (Supabase) é a Fonte Única de Verdade: espelha exatamente as empresas oficiais da nuvem
+      // evitando que aparelhos antigos ressuscitem empresas excluídas ou dados desatualizados
+      const authoritativeList: Company[] = data.map((row: any) => {
+        const prevLocal = localMap.get(row.id);
         const remoteComp: Company = {
           id: row.id,
           nome: row.nome,
@@ -560,63 +563,24 @@ export async function syncCompaniesWithSupabase(): Promise<{
           valorMensalidade: Number(row.valor_mensalidade) || 79.9,
           criadoEm: row.criado_em || new Date().toISOString(),
           observacoes: row.observacoes || "",
+          permitirEstoqueNegativo: prevLocal?.permitirEstoqueNegativo,
+          plataformasDelivery:
+            Array.isArray(row.plataformas_delivery) && row.plataformas_delivery.length > 0
+              ? row.plataformas_delivery
+              : prevLocal?.plataformasDelivery,
           cupomConfig:
             row.cupom_config && typeof row.cupom_config === "object" && Object.keys(row.cupom_config).length > 0
               ? row.cupom_config
-              : undefined,
+              : prevLocal?.cupomConfig,
         };
-
-        const existingIdx = updatedList.findIndex((c) => c.id === remoteComp.id);
-        if (existingIdx >= 0) {
-          // Atualiza dados caso o servidor tenha novidades
-          updatedList[existingIdx] = {
-            ...updatedList[existingIdx],
-            ...remoteComp,
-            // Preserva a configuração local do cupom se a nuvem ainda não tiver
-            cupomConfig: remoteComp.cupomConfig ?? updatedList[existingIdx].cupomConfig,
-          };
-          changed = true;
-        } else {
-          updatedList.push(remoteComp);
-          changed = true;
-        }
+        return remoteComp;
       });
+
+      saveLocalCompanies(authoritativeList);
+      return { success: true, count: authoritativeList.length };
     }
 
-    // Envia para o Supabase empresas criadas localmente que ainda não estão lá
-    const remoteIds = new Set((data || []).map((r: any) => r.id));
-    const toPush = local.filter((c) => !remoteIds.has(c.id));
-    if (toPush.length > 0) {
-      for (const comp of toPush) {
-        await supabase.from("empresas").upsert({
-          id: comp.id,
-          nome: comp.nome,
-          slug: comp.slug,
-          nicho: comp.nicho,
-          cor_tema: comp.corTema,
-          chave_pix: comp.chavePix,
-          chave_pix_tipo: comp.chavePixTipo,
-          whatsapp: comp.whatsapp,
-          cidade: comp.cidade,
-          responsavel: comp.responsavel,
-          admin_email: comp.adminEmail,
-          admin_senha: comp.adminSenha,
-          cashier_pin: comp.cashierPin || "1234",
-          status_assinatura: comp.statusAssinatura,
-          status_lifecycle: comp.statusLifecycle || "ativa",
-          cortesia_validade_ate: comp.cortesiaValidadeAte || null,
-          valor_mensalidade: comp.valorMensalidade,
-          observacoes: comp.observacoes || "",
-          criado_em: comp.criadoEm,
-        });
-      }
-    }
-
-    if (changed) {
-      saveLocalCompanies(updatedList);
-    }
-
-    return { success: true, count: updatedList.length };
+    return { success: true, count: local.length };
   } catch (err: any) {
     console.warn("Falha na sincronização remota de empresas:", err);
     return { success: false, count: 0, error: err?.message || String(err) };

@@ -7,6 +7,18 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.9.5] - 2026-12-12
+
+### Corrigido (Sincronização 100% Cloud-First entre Aparelhos & Pix Real da Empresa Ativa no PDV)
+- **Sincronização 100% Cloud-First — Supabase como Fonte Única de Verdade (`src/services/companyService.ts`, `src/services/dataService.ts`, `src/services/customerService.ts`, `src/App.tsx`)**:
+  - Eliminada a reinjeção de empresas, produtos, lotes de estoque, fichas técnicas e passageiros antigos do `localStorage` por cima dos dados do Supabase.
+  - Removido o envio automático de produtos locais antigos na inicialização (`syncAllCompaniesLocalProductsToSupabase`), garantindo que PWA, App Android e Notebook sempre exibam exatamente os mesmos dados da nuvem.
+- **Pix do PDV 100% alinhado à Empresa Ativa (`src/components/PointOfSaleModal.tsx`, `src/services/stonePixService.ts`)**:
+  - Corrigida a geração de QR Code / Copia e Cola no PDV para usar sempre a `chavePix`, `nome` e `cidade` da empresa ativa cadastrada no Supabase (substituindo os dados legados de `tonConfig`), com `txid` no padrão `AAMMDD`.
+- Versão `v3.9.5` (Build `2026121201`, Android `versionCode 80`).
+
+---
+
 ## [3.9.4] - 2026-12-11
 
 ### Adicionado (Resgate de Cortesia do Passaporte no PDV com Proteção de Margem)

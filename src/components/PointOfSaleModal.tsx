@@ -313,28 +313,40 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
   const tonFeeAmount = Number((totalVenda * (tonFeeRate / 100)).toFixed(2));
   const repasseLiquidoTon = Number((totalVenda - tonFeeAmount).toFixed(2));
 
+  // Dados reais de Pix da empresa ativa (Multi-Tenant: sempre prioriza o cadastro da empresa no Supabase)
+  const effectivePixKey = (activeCompany.chavePix || ton.pixKey || "").trim();
+  const effectiveMerchantName = (activeCompany.nome || ton.merchantName || "Estacao da Ro").trim();
+  const effectiveMerchantCity = (
+    (activeCompany.cidade || "").split("-")[0].trim() ||
+    ton.merchantCity ||
+    "JAU"
+  ).trim();
+
   // Dynamic Pix BR Code Payload fallback
   const pixData = useMemo(() => {
-    if (totalVenda <= 0) return { payload: "", txId: "", cleanKey: ton.pixKey };
+    if (totalVenda <= 0) return { payload: "", txId: "", cleanKey: effectivePixKey };
     return generatePixPayload({
-      pixKey: ton.pixKey,
-      merchantName: ton.merchantName,
-      merchantCity: ton.merchantCity,
+      pixKey: effectivePixKey,
+      merchantName: effectiveMerchantName,
+      merchantCity: effectiveMerchantCity,
       amount: totalVenda,
-      description: `Pedido ${totalUnidades}x Geladinhos`,
+      description: `Pedido ${totalUnidades}x ${effectiveMerchantName}`,
     });
-  }, [totalVenda, totalUnidades, ton]);
+  }, [totalVenda, totalUnidades, effectivePixKey, effectiveMerchantName, effectiveMerchantCity]);
 
-  // Efeito para gerar cobrança dinâmica Stone Pix assim que entra no passo de pagamento
+  // Efeito para gerar cobrança dinâmica Pix assim que entra no passo de pagamento
   useEffect(() => {
     if (step === "payment" && paymentMethod === "Pix" && totalVenda > 0) {
       let isCancelled = false;
       setIsGeneratingPix(true);
       createStonePixCharge({
         amount: totalVenda,
-        description: `Pedido ${totalUnidades}x Geladinhos Roze`,
+        description: `Pedido ${totalUnidades}x ${effectiveMerchantName}`,
         cliente_nome: clienteNome.trim() || undefined,
         cliente_telefone: clienteTelefone.trim() || undefined,
+        pixKey: effectivePixKey,
+        merchantName: effectiveMerchantName,
+        merchantCity: effectiveMerchantCity,
         itens: selectedItems.map((i) => ({
           produto_id: i.produto_id,
           quantidade: i.qtdSelecionada,
@@ -463,7 +475,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
 
     const message = `🍧 *GELADINHOS GOURMET DA ROZE — NOVO PEDIDO* 🍧\n\nOlá, *${greetingName}*! Seu pedido foi registrado com sucesso:\n\n${itemsSummary}\n\n💰 *Total do Pedido: ${formatCurrency(
       totalVenda
-    )}*\n💳 Forma de Pagamento: *Pix Dinâmico Stone OpenBank / Ton*\n🆔 Identificador (txid): \`${activeTxId}\`\n\n🔑 *Pix Copia e Cola:*\n\`\`\`\n${activePixPayload}\n\`\`\`\n\nChave Pix Direta: *${ton.pixKey}* (Ton / ${ton.merchantName})\n\nAssim que você efetuar o pagamento, nosso sistema Stone OpenBank confirmará o recebimento de forma 100% automática e seu pedido será separado na hora! 🛵✨`;
+    )}*\n💳 Forma de Pagamento: *Pix Dinâmico Stone OpenBank / Ton*\n🆔 Identificador (txid): \`${activeTxId}\`\n\n🔑 *Pix Copia e Cola:*\n\`\`\`\n${activePixPayload}\n\`\`\`\n\nChave Pix Direta: *${effectivePixKey}* (${effectiveMerchantName})\n\nAssim que você efetuar o pagamento, nosso sistema Stone OpenBank confirmará o recebimento de forma 100% automática e seu pedido será separado na hora! 🛵✨`;
 
     const targetUrl = cleanPhone
       ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(message)}`
@@ -1587,7 +1599,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
                           {formatCurrency(totalVenda)} via Pix Dinâmico
                         </h4>
                         <p className="text-xs text-muted-foreground">
-                          Favorecido: <strong>{ton.merchantName}</strong> • Praça: {ton.merchantCity}
+                          Favorecido: <strong>{effectiveMerchantName}</strong> • Praça: {effectiveMerchantCity} • Chave: <strong>{effectivePixKey}</strong>
                         </p>
                       </div>
 

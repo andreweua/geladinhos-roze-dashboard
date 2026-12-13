@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { BRAND_CONFIG, getCustomBrandConfig } from "@/config/brand.config";
+import { getActiveCompany } from "@/services/companyService";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { generatePixPayload } from "@/lib/pix";
 import { PaymentMethod } from "@/types/dashboard";
@@ -13,6 +14,9 @@ export interface CreateStonePixParams {
   description: string;
   cliente_nome?: string;
   cliente_telefone?: string;
+  pixKey?: string;
+  merchantName?: string;
+  merchantCity?: string;
   itens: Array<{
     produto_id: string;
     quantidade: number;
@@ -32,16 +36,31 @@ export interface StonePixResult {
 /**
  * Cria uma cobrança dinâmica Pix via Stone OpenBank
  * 1º Tenta a Edge Function 'create-stone-pix' no Supabase
- * 2º Fallback automático para payload EMV oficial BACEN caso offline
+ * 2º Fallback automático para payload EMV oficial BACEN com os dados da empresa ativa
  */
 export async function createStonePixCharge(
   params: CreateStonePixParams
 ): Promise<StonePixResult> {
   const brand = getCustomBrandConfig();
   const ton = brand.tonConfig;
-  const nowIso = new Date().toISOString();
-  const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();
-  const txid = `ROZE${Date.now()}${randomSuffix}`;
+  const activeCompany = getActiveCompany();
+
+  const resolvedPixKey = (params.pixKey || activeCompany.chavePix || ton.pixKey || "").trim();
+  const resolvedMerchantName = (params.merchantName || activeCompany.nome || ton.merchantName || "Estacao da Ro").trim();
+  const resolvedMerchantCity = (
+    params.merchantCity ||
+    (activeCompany.cidade || "").split("-")[0].trim() ||
+    ton.merchantCity ||
+    "JAU"
+  ).trim();
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  const seq4 = String(now.getTime()).slice(-4);
+  const txid = `${yy}${mm}${dd}${seq4}`;
   const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
 
   // 1. Tentativa via Edge Function no Supabase (se configurado)
@@ -54,9 +73,9 @@ export async function createStonePixCharge(
           cliente_nome: params.cliente_nome,
           cliente_telefone: params.cliente_telefone,
           itens: params.itens,
-          pix_key: ton.pixKey,
-          merchant_name: ton.merchantName,
-          merchant_city: ton.merchantCity,
+          pix_key: resolvedPixKey,
+          merchant_name: resolvedMerchantName,
+          merchant_city: resolvedMerchantCity,
         },
       });
 
@@ -71,15 +90,15 @@ export async function createStonePixCharge(
         };
       }
     } catch (edgeErr) {
-      console.warn("Aviso: Edge Function offline, usando gerador EMV BACEN Stone:", edgeErr);
+      console.warn("Aviso: Edge Function offline, usando gerador EMV BACEN da empresa ativa:", edgeErr);
     }
   }
 
-  // 2. Geração de Payload BR Code Oficial BACEN Dinâmico (Fallback padrão Stone)
+  // 2. Geração de Payload BR Code Oficial BACEN com os dados reais da empresa ativa
   const brCode = generatePixPayload({
-    pixKey: ton.pixKey,
-    merchantName: ton.merchantName,
-    merchantCity: ton.merchantCity,
+    pixKey: resolvedPixKey,
+    merchantName: resolvedMerchantName,
+    merchantCity: resolvedMerchantCity,
     amount: params.amount,
     txId: txid,
     description: params.description,

@@ -103,7 +103,6 @@ import {
   resetLocalDemoData,
   saveBatchFichasTecnicas,
   saveProductFichaTecnica,
-  syncAllCompaniesLocalProductsToSupabase,
   updateProductStock,
   wipeCompanyData,
 } from "@/services/dataService";
@@ -346,11 +345,13 @@ export function App() {
     }
   }, [loadData]);
 
-  // Sincroniza empresas e produtos pendentes de todas as empresas locais com a nuvem Supabase ao abrir
+  // Sincroniza empresas da nuvem (Fonte Única de Verdade) ao abrir o app/PWA
   useEffect(() => {
     syncCompaniesWithSupabase()
-      .then(() => syncAllCompaniesLocalProductsToSupabase())
-      .then(() => loadData(false))
+      .then(() => {
+        setActiveCompany(getActiveCompany());
+        return loadData(false);
+      })
       .catch(() => {});
   }, [loadData]);
 
@@ -422,6 +423,14 @@ export function App() {
         !isUserTyping &&
         activeSectionRef.current !== "fichas"
       ) {
+        syncCompaniesWithSupabase()
+          .then(() => setActiveCompany(getActiveCompany()))
+          .catch(() => {});
+        const curCompId = getActiveCompanyId();
+        syncCashShiftsWithSupabase(curCompId)
+          .then(({ currentShift: syncedShift }) => setCurrentShift(syncedShift))
+          .catch(() => {});
+        syncCustomersWithSupabase(curCompId).catch(() => {});
         loadData(false);
       }
     };
@@ -438,6 +447,14 @@ export function App() {
         !isUserTyping &&
         activeSectionRef.current !== "fichas"
       ) {
+        syncCompaniesWithSupabase()
+          .then(() => setActiveCompany(getActiveCompany()))
+          .catch(() => {});
+        const curCompId = getActiveCompanyId();
+        syncCashShiftsWithSupabase(curCompId)
+          .then(({ currentShift: syncedShift }) => setCurrentShift(syncedShift))
+          .catch(() => {});
+        syncCustomersWithSupabase(curCompId).catch(() => {});
         loadData(false);
       }
     }, 30000);

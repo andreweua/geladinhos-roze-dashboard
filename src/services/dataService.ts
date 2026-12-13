@@ -1197,8 +1197,7 @@ export async function fetchDashboardData(companyId?: string): Promise<DashboardD
 
   if (checkIsSupabaseConfigured() && supabase) {
     try {
-      // Auto-sincroniza vendas e produtos offline antes de consultar para manter Nuvem e Aparelhos 100% idênticos
-      await syncPendingLocalProductsToSupabase(activeCompId);
+      // Auto-sincroniza apenas vendas feitas offline antes de consultar a Fonte Única de Verdade (Supabase)
       await syncPendingLocalSalesToSupabase(activeCompId);
 
       // 1. Consulta Produtos filtrados estritamente pela empresa ativa
@@ -1257,24 +1256,13 @@ export async function fetchDashboardData(companyId?: string): Promise<DashboardD
 
         const localSnap = getLocalSnapshot(activeCompId);
         const channelMap = getLocalSaleChannels(activeCompId);
-        const syncedCloudIds = getSyncedCloudProdIds(activeCompId);
 
-        // Registra todos os produtos vindos do Supabase como confirmados na nuvem
+        // Registra todos os produtos vindos do Supabase como Fonte Única de Verdade (Cloud-First)
+        // Não reinjeta produtos locais antigos para garantir 100% de paridade entre PWA, APK e Notebook
         const remoteIds = new Set(prods.map((p) => String(p.id)));
-        const remoteNames = new Set(prods.map((p) => p.nome.toLowerCase().trim()));
         addSyncedCloudProdIds(Array.from(remoteIds), activeCompId);
 
-        // Preserva apenas produtos criados localmente que AINDA não foram sincronizados com a nuvem
-        // (Ignora produtos que já estiveram em syncedCloudIds e foram excluídos no Supabase por outro dispositivo)
-        const customLocalProds = (localSnap.produtos || []).filter((lp) => {
-          const pid = String(lp.id);
-          if (remoteIds.has(pid)) return false;
-          if (remoteNames.has(lp.nome.toLowerCase().trim())) return false;
-          if (syncedCloudIds.has(pid)) return false;
-          return true;
-        });
-
-        const combinedProds = [...prods, ...customLocalProds];
+        const combinedProds = prods;
         const companyProdIds = new Set(combinedProds.map((p) => String(p.id)));
 
         // Mapeia e garante que todo produto da empresa tenha seu lote de estoque correspondente
@@ -1299,19 +1287,7 @@ export async function fetchDashboardData(companyId?: string): Promise<DashboardD
           }
         }
 
-        // Adiciona lotes locais para produtos que ainda não possuem lote no banco remoto
-        for (const localLote of localSnap.estoqueLotes || []) {
-          const pid = String(localLote.produto_id);
-          if (companyProdIds.has(pid) && !loteByProdId.has(pid)) {
-            loteByProdId.set(pid, {
-              ...localLote,
-              empresaId: activeCompId,
-              quantidade_disponivel: Number(localLote.quantidade_disponivel) || 0,
-            });
-          }
-        }
-
-        // Garante lote 0 para qualquer produto do catálogo que não tenha registro em estoque_lotes
+        // Garante lote 0 para qualquer produto do catálogo da nuvem que ainda não tenha registro em estoque_lotes
         const nowIso = new Date().toISOString();
         for (const prod of combinedProds) {
           const pid = String(prod.id);
@@ -1368,8 +1344,9 @@ export async function fetchDashboardData(companyId?: string): Promise<DashboardD
         const validVendaIds = new Set(allVendas.map((v) => v.id));
         const allItens = rawItens.filter((i) => validVendaIds.has(i.venda_id));
 
-        // Consulta fichas técnicas na nuvem se a tabela fichas_tecnicas existir no Supabase
+        // Consulta fichas técnicas na nuvem (Fonte Única de Verdade)
         let remoteFichas: FichaTecnicaProduto[] = [];
+        let fichasLoadedFromCloud = false;
         try {
           let fQuery = supabase.from("fichas_tecnicas").select("*");
           if (activeCompId === "emp-roze-gourmet") {
@@ -1379,6 +1356,7 @@ export async function fetchDashboardData(companyId?: string): Promise<DashboardD
           }
           const { data: fData, error: fErr } = await fQuery;
           if (!fErr && Array.isArray(fData)) {
+            fichasLoadedFromCloud = true;
             remoteFichas = fData.map((f: any) => {
               let parsedIngredientes = f.ingredientes;
               if (typeof parsedIngredientes === "string") {
@@ -1408,20 +1386,11 @@ export async function fetchDashboardData(companyId?: string): Promise<DashboardD
           // Se a tabela ainda não foi criada no Supabase, continua normalmente com fallback local
         }
 
-        const mergedFichas = [...(localSnap.fichasTecnicas || [])].filter((lf) =>
-          companyProdIds.has(String(lf.produto_id))
-        );
-        for (const rf of remoteFichas) {
-          if (!companyProdIds.has(String(rf.produto_id))) continue;
-          const idx = mergedFichas.findIndex(
-            (lf) => String(lf.produto_id) === String(rf.produto_id)
-          );
-          if (idx >= 0) {
-            mergedFichas[idx] = rf;
-          } else {
-            mergedFichas.push(rf);
-          }
-        }
+        const mergedFichas = fichasLoadedFromCloud
+          ? remoteFichas.filter((rf) => companyProdIds.has(String(rf.produto_id)))
+          : [...(localSnap.fichasTecnicas || [])].filter((lf) =>
+              companyProdIds.has(String(lf.produto_id))
+            );
 
         const freshSnapshot: DashboardDataSnapshot = {
           produtos: combinedProds,

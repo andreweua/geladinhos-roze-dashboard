@@ -664,11 +664,6 @@ export async function syncCustomersWithSupabase(companyId?: string): Promise<{
       };
     }
 
-    // 2. Carrega lista local atual
-    const localCustomers = getRegisteredCustomers(compId);
-    const localMap = new Map<string, ClienteRecorrente>();
-    localCustomers.forEach((c) => localMap.set(c.telefone, c));
-
     const remoteCustomers: ClienteRecorrente[] = (remoteRows || []).map((row: any) => ({
       empresaId: row.empresa_id,
       telefone: row.telefone,
@@ -687,56 +682,18 @@ export async function syncCustomersWithSupabase(companyId?: string): Promise<{
       recompensas_disponiveis: Number(row.recompensas_disponiveis) || 0,
     }));
 
-    // 3. Mescla: se o cliente existe localmente mas não no remoto, ou se o local tem mais pedidos, envia para a nuvem
-    const remoteMap = new Map<string, ClienteRecorrente>();
-    remoteCustomers.forEach((c) => remoteMap.set(c.telefone, c));
-
-    // Clientes locais que precisam subir para o Supabase
-    const toUpload: ClienteRecorrente[] = [];
-    localCustomers.forEach((local) => {
-      const remote = remoteMap.get(local.telefone);
-      if (!remote) {
-        toUpload.push(local);
-      } else {
-        const localTime = new Date(local.ultimaCompra || 0).getTime();
-        const remoteTime = new Date(remote.ultimaCompra || 0).getTime();
-        if (localTime > remoteTime || local.totalPedidos > remote.totalPedidos) {
-          toUpload.push(local);
-        }
-      }
-    });
-
-    if (toUpload.length > 0) {
-      for (const c of toUpload) {
-        await saveCustomerToSupabase(c);
-      }
-    }
-
-    // Clientes remotos que precisam entrar no local
-    remoteCustomers.forEach((remote) => {
-      const local = localMap.get(remote.telefone);
-      if (!local) {
-        localMap.set(remote.telefone, remote);
-      } else {
-        const remoteTime = new Date(remote.ultimaCompra || 0).getTime();
-        const localTime = new Date(local.ultimaCompra || 0).getTime();
-        if (remoteTime > localTime || remote.totalPedidos > local.totalPedidos) {
-          localMap.set(remote.telefone, remote);
-        }
-      }
-    });
-
-    // 4. Salva o resultado mesclado no localStorage
-    const mergedList = Array.from(localMap.values()).sort(
+    // 3. Fonte Única de Verdade (Cloud-First): espelha exatamente os passageiros oficiais do Supabase
+    // (Vendas novas já gravam diretamente no Supabase com await saveCustomerToSupabase)
+    const authoritativeList = [...remoteCustomers].sort(
       (a, b) => new Date(b.ultimaCompra || 0).getTime() - new Date(a.ultimaCompra || 0).getTime()
     );
 
     const key = getCompanyCustomersStorageKey(compId);
-    localStorage.setItem(key, JSON.stringify(mergedList.slice(0, 300)));
+    localStorage.setItem(key, JSON.stringify(authoritativeList.slice(0, 300)));
 
     return {
       success: true,
-      totalSynced: mergedList.length,
+      totalSynced: authoritativeList.length,
     };
   } catch (err: any) {
     console.error("Erro na sincronização de clientes:", err);
