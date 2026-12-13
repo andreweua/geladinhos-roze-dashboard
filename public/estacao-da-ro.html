@@ -1221,17 +1221,49 @@
         .slice(0, maxLen);
     }
 
+    function buildPixOrderDescription(orderCode, entries, maxLen = 52) {
+      const prefix = sanitizePixDescription(orderCode, 22);
+      if (!Array.isArray(entries) || entries.length === 0) return prefix;
+      const shortFlavor = (raw) =>
+        sanitizePixDescription(raw, 18)
+          .replace(/\b(com|de|da|do|gourmet|150ml)\b/gi, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 14) || "Item";
+      let desc = prefix;
+      let added = 0;
+      for (let i = 0; i < entries.length; i++) {
+        const it = entries[i];
+        const part = `${it.qty}x ${shortFlavor(it.nome)}`;
+        const remAfter = entries.length - (i + 1);
+        const reserve = remAfter > 0 ? ` +${remAfter}` : "";
+        if (`${desc} ${part}${reserve}`.length <= maxLen) {
+          desc = `${desc} ${part}`;
+          added++;
+        } else {
+          const rem = entries.length - added;
+          if (rem > 0 && `${desc} +${rem}it`.length <= maxLen) {
+            desc = `${desc} +${rem}it`;
+          }
+          break;
+        }
+      }
+      return desc.slice(0, maxLen).trim();
+    }
+
     function buildBacenPixPayload({ pixKey, merchantName, merchantCity, amount, txId, description }) {
       const key = normalizePixKey(pixKey);
       const name = sanitizePixText(merchantName || "ESTACAO DA RO", 25) || "ESTACAO DA RO";
       const city = sanitizePixText(merchantCity || "JAU", 15) || "JAU";
       const cleanTxId = String(txId || "ESTACAORO").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "ESTACAORO";
-      const cleanDesc = sanitizePixDescription(description || "", 40);
 
       const gui = emvField("00", "br.gov.bcb.pix");
       const keyField = emvField("01", key);
+      const base26 = `${gui}${keyField}`;
+      const maxDescLen = Math.max(0, 99 - base26.length - 4);
+      const cleanDesc = maxDescLen > 0 ? sanitizePixDescription(description || "", Math.min(55, maxDescLen)) : "";
       const descField = cleanDesc ? emvField("02", cleanDesc) : "";
-      const merchantAccountInfo = emvField("26", `${gui}${keyField}${descField}`);
+      const merchantAccountInfo = emvField("26", `${base26}${descField}`);
 
       let payload =
         emvField("00", "01") + // Payload Format Indicator
@@ -1263,7 +1295,7 @@
     function updatePixPreview() {
       const payment = document.getElementById("paymentMethod").value;
       const pixBox = document.getElementById("pixBox");
-      const { total: totalVal } = getOrderTotals();
+      const { entries, total: totalVal } = getOrderTotals();
 
       if (payment !== "Pix" || totalVal <= 0 || !storeInfo.chavePix) {
         pixBox.style.display = "none";
@@ -1285,7 +1317,7 @@
         merchantCity: storeInfo.cidade.split("-")[0].trim() || "JAU",
         amount: totalVal,
         txId,
-        description: `Pedido ${activeOrderCode}`
+        description: buildPixOrderDescription(activeOrderCode, entries)
       });
 
       const txLabel = document.getElementById("pixTxIdLabel");

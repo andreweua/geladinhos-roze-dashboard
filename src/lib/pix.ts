@@ -67,6 +67,48 @@ export function buildDailySaleCode(
 }
 
 /**
+ * Monta uma descrição compacta para o campo 26-02 do Pix BACEN contendo
+ * o código da venda + resumo dos itens vendidos (ex: "#20261213-pa-001 1x Nutella 2x Pudim"),
+ * respeitando sempre o limite máximo de caracteres do bloco 26 (EMVCo <= 99 chars).
+ */
+export function buildPixOrderDescription(
+  orderCode: string,
+  items: Array<{ nome: string; quantidade: number }>,
+  maxLength = 52
+): string {
+  const prefix = normalizeEMVDescription(orderCode, 22);
+  if (!items || items.length === 0) return prefix;
+
+  const shortFlavor = (raw: string): string => {
+    const clean = normalizeEMVDescription(raw, 18)
+      .replace(/\b(com|de|da|do|gourmet|150ml)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    return clean.slice(0, 14) || "Item";
+  };
+
+  let desc = prefix;
+  let added = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const part = `${it.quantidade}x ${shortFlavor(it.nome)}`;
+    const remainingAfter = items.length - (i + 1);
+    const suffixReserve = remainingAfter > 0 ? ` +${remainingAfter}` : "";
+    if (`${desc} ${part}${suffixReserve}`.length <= maxLength) {
+      desc = `${desc} ${part}`;
+      added++;
+    } else {
+      const remaining = items.length - added;
+      if (remaining > 0 && `${desc} +${remaining}it`.length <= maxLength) {
+        desc = `${desc} +${remaining}it`;
+      }
+      break;
+    }
+  }
+  return desc.slice(0, maxLength).trim();
+}
+
+/**
  * Computes the 16-bit CRC (CCITT polynomial 0x1021, initial 0xFFFF) required by EMV BR Code
  */
 export function computeCRC16(str: string): string {
@@ -145,10 +187,11 @@ export function generatePixPayload(params: PixPayloadParams): {
   // ID 00: Payload Format Indicator (01)
   const part00 = formatEMV("00", "01");
 
-  // ID 26: Merchant Account Information - Pix (GUI minúsculo conforme manual BACEN)
+  // ID 26: Merchant Account Information - Pix (GUI minúsculo conforme manual BACEN; bloco 26 <= 99 chars)
   let sub26 = formatEMV("00", "br.gov.bcb.pix") + formatEMV("01", cleanKey);
   if (params.description) {
-    const cleanDesc = normalizeEMVDescription(params.description, 40);
+    const maxDescLen = Math.max(0, 99 - sub26.length - 4);
+    const cleanDesc = maxDescLen > 0 ? normalizeEMVDescription(params.description, Math.min(55, maxDescLen)) : "";
     if (cleanDesc) sub26 += formatEMV("02", cleanDesc);
   }
   const part26 = formatEMV("26", sub26);

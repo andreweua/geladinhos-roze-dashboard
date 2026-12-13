@@ -44,7 +44,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { BRAND_CONFIG, getCustomBrandConfig } from "@/config/brand.config";
 import { formatCurrency, formatNumber, PAYMENT_METHOD_LABELS, parseLocaleNumber } from "@/lib/utils";
 import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
-import { buildDailySaleCode, generatePixPayload } from "@/lib/pix";
+import { buildDailySaleCode, buildPixOrderDescription, generatePixPayload } from "@/lib/pix";
 import { EstoquePorProduto, PaymentMethod, CanalVenda } from "@/types/dashboard";
 import { getLocalSnapshot, NewSalePayload } from "@/services/dataService";
 import { CashShift } from "@/services/cashShiftService";
@@ -335,6 +335,14 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
     return buildDailySaleCode(origin, sameDayCount + 1, refDate);
   }, [isOpen, activeEmpresaId, saleDateTime, step]);
 
+  // Descrição do Pix (campo 26-02) com código + resumo dos sabores vendidos
+  const pixItemsDescription = useMemo(() => {
+    return buildPixOrderDescription(
+      dailyOrderCodeInfo.orderCode,
+      selectedItems.map((i) => ({ nome: i.nome, quantidade: i.qtdSelecionada }))
+    );
+  }, [dailyOrderCodeInfo.orderCode, selectedItems]);
+
   // Dynamic Pix BR Code Payload fallback
   const pixData = useMemo(() => {
     if (totalVenda <= 0) return { payload: "", txId: dailyOrderCodeInfo.txId, cleanKey: effectivePixKey };
@@ -344,9 +352,9 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       merchantCity: effectiveMerchantCity,
       amount: totalVenda,
       txId: dailyOrderCodeInfo.txId,
-      description: dailyOrderCodeInfo.pixDescription,
+      description: pixItemsDescription,
     });
-  }, [totalVenda, effectivePixKey, effectiveMerchantName, effectiveMerchantCity, dailyOrderCodeInfo]);
+  }, [totalVenda, effectivePixKey, effectiveMerchantName, effectiveMerchantCity, dailyOrderCodeInfo, pixItemsDescription]);
 
   // Efeito para gerar cobrança dinâmica Pix assim que entra no passo de pagamento
   useEffect(() => {
@@ -355,7 +363,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       setIsGeneratingPix(true);
       createStonePixCharge({
         amount: totalVenda,
-        description: dailyOrderCodeInfo.pixDescription,
+        description: pixItemsDescription,
         txId: dailyOrderCodeInfo.txId,
         cliente_nome: clienteNome.trim() || undefined,
         cliente_telefone: clienteTelefone.trim() || undefined,
