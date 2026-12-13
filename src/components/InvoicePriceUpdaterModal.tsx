@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   X,
   FileText,
@@ -66,10 +66,38 @@ export const InvoicePriceUpdaterModal: React.FC<InvoicePriceUpdaterModalProps> =
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [ocrModelUsed, setOcrModelUsed] = useState<string | null>(null);
 
-  // Catalog loaded from storage
+  // Catalog loaded from storage + ingredientes das Fichas Técnicas da empresa ativa
   const [catalog, setCatalog] = useState<CotacaoInsumo[]>(() =>
     loadCurrentQuotations()
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const saved = loadCurrentQuotations();
+    const existingNames = new Set(saved.map((c) => c.produto.toLowerCase().trim()));
+    const fromFichas: CotacaoInsumo[] = [];
+
+    for (const f of fichasTecnicas || []) {
+      for (const ing of f.ingredientes || []) {
+        const nome = (ing.nome || "").trim();
+        if (!nome) continue;
+        const key = nome.toLowerCase();
+        if (existingNames.has(key)) continue;
+        existingNames.add(key);
+        const custoStr = `R$ ${(Number(ing.custo_receita) || 0).toFixed(2).replace(".", ",")}`;
+        fromFichas.push({
+          id: `ficha-ing-${ing.id || key.replace(/[^a-z0-9]/g, "")}`,
+          categoria: "Frutas & Mercearia",
+          produto: nome,
+          preco_varejo: custoStr,
+          preco_atacado: custoStr,
+          preco_por_grama: custoStr,
+        });
+      }
+    }
+
+    setCatalog([...saved, ...fromFichas]);
+  }, [isOpen, fichasTecnicas]);
 
   // Estabelecimentos locais
   const estabelecimentos = useMemo(() => loadEstabelecimentos(), []);
@@ -941,7 +969,7 @@ LEITE INTEGRAL UHT ITAMBE 1L\t4.49\t12`;
                               }
                               className="w-full max-w-xs rounded-lg border border-input bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
                             >
-                              <option value="">-- Não vincular --</option>
+                              <option value="">✨ Cadastrar como novo insumo (não vincular)</option>
                               {catalog.map((cat) => (
                                 <option key={cat.id} value={cat.id}>
                                   {cat.produto} ({cat.preco_atacado})
