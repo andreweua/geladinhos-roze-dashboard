@@ -1,8 +1,10 @@
 {
-  "version": "3.10.2",
-  "build": 2026121304,
-  "releaseDate": "2026-12-13T19:05:00.000Z",
+  "version": "3.11.0",
+  "build": 2026121701,
+  "releaseDate": "2026-12-17T20:20:00.000Z",
   "features": [
-    "Pix BACEN padronizado no PDV e no Site com descrição da venda e código sequencial crescente do dia: #AAAAMMDD-pa-001 (PDV Adm), #AAAAMMDD-pv-001 (PDV Vendedor) e #AAAAMMDD-s-001 (Site)"
+    "Mini-App Android nativo PereiraLabs Pix Monitor (fora da Play Store): captura notificações de Pix recebido do PagBank e da Ton e confirma automaticamente os pedidos online no Supabase (taxa R$ 0,00)",
+    "Alertas em tempo real de Pix recebido (pix_notificacoes) integrados na aba Pedidos Online do PDV",
+    "APIs oficiais do PagBank (supabase/functions/pagbank-pix + pagbankPixService.ts) e Ton/Stone (stonePixService.ts) mantidas prontas no código para ativação futura"
   ]
 }

@@ -7,6 +7,20 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.11.0] - 2026-12-17
+
+### Adicionado (Mini-App Android Pix Monitor + APIs PagBank & Ton/Stone no Código)
+- **Mini-App Android Nativo `PereiraLabs Pix Monitor` (`pix-monitor-android/`, `com.pereiralabs.pixmonitor`)**:
+  - Aplicativo auxiliar independente (para instalar apenas no celular do caixa, fora da Google Play Store) com `NotificationListenerService` focado em **PagBank** e **Ton/Stone**.
+  - Extrai valor e pagador da notificação de Pix recebido e envia para a RPC `public.processar_notificacao_pix` no Supabase, conciliando e confirmando pedidos online automaticamente (taxa R$ 0,00).
+- **Receptor Supabase & Alertas em Tempo Real (`supabase/migrations/20261217_pix_notificacoes_e_webhooks.sql`, `src/components/OnlineOrdersSection.tsx`)**:
+  - Tabela `public.pix_notificacoes` + RPC de conciliação segura por Empresa + Valor + 1º Nome + banner em tempo real na aba **Pedidos Online**.
+- **APIs Oficiais PagBank & Ton/Stone Mantidas no Código (`supabase/functions/pagbank-pix/index.ts`, `src/services/pagbankPixService.ts`, `src/services/stonePixService.ts`)**:
+  - Integração pronta para ativação futura via Secrets no Supabase sem refatoração.
+- Versão `v3.11.0` (Build `2026121701`, Android `versionCode 85`).
+
+---
+
 ## [3.10.2] - 2026-12-13
 
 ### Melhorado (Código de Venda & Descrição Pix Padronizados por Origem e Sequência Diária)

@@ -243,6 +243,62 @@ export async function confirmOnlineOrderPix(
   }
 }
 
+export interface PixNotificationItem {
+  id: string;
+  empresa_id: string;
+  origem: string;
+  titulo?: string;
+  mensagem: string;
+  valor: number;
+  pagador_nome?: string;
+  pedido_online_id?: string;
+  status_conciliacao: "confirmado" | "pendente_revisao" | "ignorado";
+  created_at: string;
+}
+
+export async function fetchPendingPixNotifications(
+  empresaId?: string
+): Promise<PixNotificationItem[]> {
+  const id = empresaId || getActiveCompanyId();
+  if (!checkIsSupabaseConfigured() || !supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from("pix_notificacoes")
+      .select("*")
+      .eq("empresa_id", id)
+      .eq("status_conciliacao", "pendente_revisao")
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (error || !Array.isArray(data)) return [];
+    return data.map((r: any) => ({
+      id: String(r.id),
+      empresa_id: String(r.empresa_id),
+      origem: String(r.origem || "pagbank_notif"),
+      titulo: r.titulo || undefined,
+      mensagem: String(r.mensagem || ""),
+      valor: Number(r.valor) || 0,
+      pagador_nome: r.pagador_nome || undefined,
+      pedido_online_id: r.pedido_online_id || undefined,
+      status_conciliacao: (r.status_conciliacao || "pendente_revisao") as PixNotificationItem["status_conciliacao"],
+      created_at: String(r.created_at || new Date().toISOString()),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function dismissPixNotification(notifId: string): Promise<void> {
+  if (!checkIsSupabaseConfigured() || !supabase) return;
+  try {
+    await supabase
+      .from("pix_notificacoes")
+      .update({ status_conciliacao: "ignorado" })
+      .eq("id", notifId);
+  } catch {
+    // ignore
+  }
+}
+
 export async function updateOnlineOrderStatus(
   orderId: string,
   status: OnlineOrderStatus,

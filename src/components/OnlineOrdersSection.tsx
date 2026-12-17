@@ -20,11 +20,14 @@ import {
 } from "lucide-react";
 import {
   confirmOnlineOrderPix,
+  dismissPixNotification,
   fetchOnlineOrders,
+  fetchPendingPixNotifications,
   fetchStorefrontConfig,
   loadLocalStorefrontConfig,
   OnlineOrder,
   OnlineOrderStatus,
+  PixNotificationItem,
   saveStorefrontConfig,
   StorefrontConfig,
   updateOnlineOrderStatus,
@@ -103,18 +106,21 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
   const [cfgSavedMsg, setCfgSavedMsg] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [pendingPixNotifs, setPendingPixNotifs] = useState<PixNotificationItem[]>([]);
 
   const loadAll = async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [ordRes, cfgRes] = await Promise.all([
+      const [ordRes, cfgRes, pixNotifs] = await Promise.all([
         fetchOnlineOrders(empresaId),
         fetchStorefrontConfig(empresaId),
+        fetchPendingPixNotifications(empresaId),
       ]);
       setOrders(ordRes.orders);
       if (ordRes.error) setErrorMsg(ordRes.error);
       setStoreCfg(cfgRes);
+      setPendingPixNotifs(pixNotifs);
     } finally {
       setLoading(false);
     }
@@ -135,6 +141,19 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
           filter: `empresa_id=eq.${empresaId}`,
         },
         () => {
+          fetchOnlineOrders(empresaId).then((r) => setOrders(r.orders));
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "pix_notificacoes",
+          filter: `empresa_id=eq.${empresaId}`,
+        },
+        () => {
+          fetchPendingPixNotifications(empresaId).then(setPendingPixNotifs);
           fetchOnlineOrders(empresaId).then((r) => setOrders(r.orders));
         }
       )
@@ -446,6 +465,42 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
           )}
         </CardContent>
       </Card>
+
+      {/* Alerta em Tempo Real: Pix capturado pelo Mini-App (PagBank / Ton) aguardando revisão */}
+      {pendingPixNotifs.length > 0 && (
+        <div className="rounded-2xl border-2 border-teal-500 bg-teal-500/10 p-4 space-y-2 shadow-sm">
+          <div className="flex items-center gap-2 text-sm font-black text-teal-800 dark:text-teal-200">
+            <QrCode className="h-4 w-4 text-teal-600" />
+            <span>⚡ Pix Recebido no Celular do Caixa ({pendingPixNotifs.length}) — Conferir &amp; Vincular</span>
+          </div>
+          <div className="space-y-1.5">
+            {pendingPixNotifs.map((n) => (
+              <div
+                key={n.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background/80 border border-teal-500/30 px-3 py-2 text-xs"
+              >
+                <div>
+                  <strong className="text-teal-700 dark:text-teal-300">{formatCurrency(n.valor)}</strong>
+                  {n.pagador_nome ? <span> • Pagador: <strong>{n.pagador_nome}</strong></span> : null}
+                  <span className="text-muted-foreground"> • {n.origem === "ton_notif" ? "Ton" : "PagBank"}</span>
+                  <p className="text-[11px] text-muted-foreground">{n.mensagem}</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    await dismissPixNotification(n.id);
+                    setPendingPixNotifs((prev) => prev.filter((item) => item.id !== n.id));
+                  }}
+                  className="text-[11px] h-7"
+                >
+                  Dispensar
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Alerta de Notificação para Encomendas Especiais (acima do estoque) */}
       {activeEncomendas.length > 0 && (
