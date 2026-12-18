@@ -1,10 +1,9 @@
 {
-  "version": "3.11.0",
-  "build": 2026121701,
-  "releaseDate": "2026-12-17T20:20:00.000Z",
+  "version": "3.12.0",
+  "build": 2026121801,
+  "releaseDate": "2026-12-18T03:05:00.000Z",
   "features": [
-    "Mini-App Android nativo PereiraLabs Pix Monitor (fora da Play Store): captura notificações de Pix recebido do PagBank e da Ton e confirma automaticamente os pedidos online no Supabase (taxa R$ 0,00)",
-    "Alertas em tempo real de Pix recebido (pix_notificacoes) integrados na aba Pedidos Online do PDV",
-    "APIs oficiais do PagBank (supabase/functions/pagbank-pix + pagbankPixService.ts) e Ton/Stone (stonePixService.ts) mantidas prontas no código para ativação futura"
+    "Baixa automática de Pix via Mini-App (PagBank/Ton) funcionando em tempo real tanto nos Pedidos Online quanto no PDV do balcão",
+    "Pedidos Online Pix: etapas de preparo, entrega e lançamento no PDV ficam bloqueadas até a confirmação do Pix (automática ou manual) com auditoria completa de quem deu baixa e horário exato"
   ]
 }

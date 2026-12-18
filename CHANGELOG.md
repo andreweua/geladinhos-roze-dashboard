@@ -7,6 +7,18 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.12.0] - 2026-12-18
+
+### Adicionado (Baixa Automática Pix no PDV + Trava de Etapas & Auditoria de Quem Confirmou)
+- **Confirmação Automática no PDV via Mini-App (`src/components/PointOfSaleModal.tsx`)**:
+  - Ao exibir o QR Code Pix no balcão, o PDV escuta `pix_notificacoes` em tempo real e confirma automaticamente o recebimento (`PagBank` / `Ton`) com valor, pagador e horário assim que o Pix cai no celular do caixa.
+- **Trava de Etapas + Auditoria de Baixa nos Pedidos Online (`src/components/OnlineOrdersSection.tsx`, `src/services/onlineOrdersService.ts`, `supabase/migrations/20261217_pix_notificacoes_e_webhooks.sql`)**:
+  - Enquanto o Pix de um pedido online não for confirmado (manual ou automaticamente), os botões **Separar no Freezer**, **Saiu p/ Entrega / Pronto p/ Retirada** e **Concluir & Lançar no PDV** ficam bloqueados (`🔒`).
+  - Grava e exibe auditoria completa de quem confirmou o pagamento (`pix_confirmado_por` e `pix_confirmado_em` — ex.: `Automático (PagBank)` ou `Manual — Nome do Operador`).
+- Versão `v3.12.0` (Build `2026121801`, Android `versionCode 86`).
+
+---
+
 ## [3.11.0] - 2026-12-17
 
 ### Adicionado (Mini-App Android Pix Monitor + APIs PagBank & Ton/Stone no Código)

@@ -17,7 +17,9 @@ import {
   AlertTriangle,
   Package,
   QrCode,
+  Lock,
 } from "lucide-react";
+import { getCurrentUser } from "@/services/authService";
 import {
   confirmOnlineOrderPix,
   dismissPixNotification,
@@ -194,11 +196,22 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
 
   const handleTogglePixConfirm = async (order: OnlineOrder) => {
     const nextVal = !order.pix_confirmado;
+    const currentUser = getCurrentUser();
+    const confirmedByLabel = `Manual — ${currentUser?.name || "Operador"}`;
     setBusyOrderId(order.id);
     try {
-      await confirmOnlineOrderPix(order.id, nextVal, empresaId);
+      const res = await confirmOnlineOrderPix(order.id, nextVal, empresaId, confirmedByLabel);
       setOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, pix_confirmado: nextVal } : o))
+        prev.map((o) =>
+          o.id === order.id
+            ? {
+                ...o,
+                pix_confirmado: nextVal,
+                pix_confirmado_por: nextVal ? res.confirmedBy : undefined,
+                pix_confirmado_em: nextVal ? res.confirmedAt : undefined,
+              }
+            : o
+        )
       );
     } finally {
       setBusyOrderId(null);
@@ -691,7 +704,15 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                             >
                               <QrCode className="h-3 w-3" />
                               {order.pix_confirmado
-                                ? `Pix Confirmado • ID ${pixTxId}`
+                                ? `✓ Pix Confirmado • ${order.pix_confirmado_por || "Confirmado"}${
+                                    order.pix_confirmado_em
+                                      ? " às " +
+                                        new Date(order.pix_confirmado_em).toLocaleTimeString("pt-BR", {
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })
+                                      : ""
+                                  }`
                                 : `ID Pix Extrato: ${pixTxId}`}
                             </span>
                           )}
@@ -784,6 +805,15 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                       </div>
                     )}
 
+                    {isPix && !order.pix_confirmado && order.status !== "cancelado" && order.status !== "entregue" && (
+                      <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-2 font-semibold">
+                        <Lock className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          Etapas de preparo, entrega e PDV bloqueadas até a confirmação do Pix (automática pelo <strong>PagBank/Ton</strong> ou manual abaixo).
+                        </span>
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {isPix && order.status !== "cancelado" && (
                         <Button
@@ -798,17 +828,18 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                           }
                         >
                           <QrCode className="h-3.5 w-3.5" />
-                          <span>{order.pix_confirmado ? "✓ Pix Confirmado" : "Confirmar Pix Recebido"}</span>
+                          <span>{order.pix_confirmado ? "✓ Pix Confirmado (Desfazer)" : "Confirmar Pix Manualmente"}</span>
                         </Button>
                       )}
                       {order.status === "recebido" && (
                         <Button
                           size="sm"
-                          disabled={busyOrderId === order.id}
+                          disabled={busyOrderId === order.id || (isPix && !order.pix_confirmado)}
                           onClick={() => handleChangeStatus(order, "preparando")}
-                          className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700 font-bold"
+                          className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700 font-bold disabled:opacity-40"
+                          title={isPix && !order.pix_confirmado ? "Confirme o Pix primeiro para liberar" : undefined}
                         >
-                          <ChefHat className="h-3.5 w-3.5" />
+                          {isPix && !order.pix_confirmado ? <Lock className="h-3.5 w-3.5" /> : <ChefHat className="h-3.5 w-3.5" />}
                           <span>Separar no Freezer</span>
                         </Button>
                       )}
@@ -816,11 +847,12 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                       {(order.status === "recebido" || order.status === "preparando") && (
                         <Button
                           size="sm"
-                          disabled={busyOrderId === order.id}
+                          disabled={busyOrderId === order.id || (isPix && !order.pix_confirmado)}
                           onClick={() => handleChangeStatus(order, "saiu_entrega")}
-                          className="gap-1.5 bg-purple-600 text-white hover:bg-purple-700 font-bold"
+                          className="gap-1.5 bg-purple-600 text-white hover:bg-purple-700 font-bold disabled:opacity-40"
+                          title={isPix && !order.pix_confirmado ? "Confirme o Pix primeiro para liberar" : undefined}
                         >
-                          <Truck className="h-3.5 w-3.5" />
+                          {isPix && !order.pix_confirmado ? <Lock className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
                           <span>
                             {order.modalidade === "delivery" ? "Saiu p/ Entrega" : "Pronto p/ Retirada"}
                           </span>
@@ -830,15 +862,16 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
                       {order.status !== "entregue" && order.status !== "cancelado" && (
                         <Button
                           size="sm"
-                          disabled={busyOrderId === order.id}
+                          disabled={busyOrderId === order.id || (isPix && !order.pix_confirmado)}
                           onClick={() =>
                             onConvertOrderToSale && !order.convertido_pdv
                               ? handleConvertToPdv(order)
                               : handleChangeStatus(order, "entregue")
                           }
-                          className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700 font-bold"
+                          className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700 font-bold disabled:opacity-40"
+                          title={isPix && !order.pix_confirmado ? "Confirme o Pix primeiro para liberar" : undefined}
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {isPix && !order.pix_confirmado ? <Lock className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                           <span>Concluir &amp; Lançar no PDV</span>
                         </Button>
                       )}

@@ -30,6 +30,13 @@ BEGIN
   END IF;
 END $$;
 
+-- Auditoria de quem confirmou o Pix no pedido online (Manual vs. Automático PagBank/Ton)
+ALTER TABLE IF EXISTS public.pedidos_online
+  ADD COLUMN IF NOT EXISTS pix_confirmado_por TEXT;
+
+ALTER TABLE IF EXISTS public.pedidos_online
+  ADD COLUMN IF NOT EXISTS pix_confirmado_em TIMESTAMPTZ;
+
 -- Adiciona pix_notificacoes à publicação Realtime
 DO $$
 BEGIN
@@ -103,6 +110,8 @@ BEGIN
   IF v_matched_order_id IS NOT NULL THEN
     UPDATE public.pedidos_online
     SET pix_confirmado = true,
+        pix_confirmado_por = 'Automático (' || CASE WHEN COALESCE(p_origem, '') = 'ton_notif' THEN 'Ton' ELSE 'PagBank' END || ')',
+        pix_confirmado_em = NOW(),
         updated_at = NOW()
     WHERE id = v_matched_order_id
       AND empresa_id = p_empresa_id;

@@ -57,6 +57,7 @@ import {
   getPassaporteGrid,
 } from "@/services/customerService";
 import { getActiveCompany, getActiveCompanyId } from "@/services/companyService";
+import { checkIsSupabaseConfigured, supabase } from "@/lib/supabase";
 import {
   createStonePixCharge,
   subscribeToPixSettlement,
@@ -190,6 +191,12 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
   const [isSimulatingWebhook, setIsSimulatingWebhook] = useState<boolean>(false);
   const [successAnimation, setSuccessAnimation] = useState<boolean>(false);
   const [applyFreeTripRedemption, setApplyFreeTripRedemption] = useState<boolean>(false);
+  const [autoPixMonitorReceipt, setAutoPixMonitorReceipt] = useState<{
+    origem: string;
+    valor: number;
+    pagador?: string;
+    at: string;
+  } | null>(null);
 
   // Merchant Ton Config (dinâmico com overrides do painel de configurações)
   const ton = useMemo(() => getCustomBrandConfig().tonConfig, [isOpen]);
@@ -394,6 +401,46 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       };
     }
   }, [step, paymentMethod, totalVenda, totalUnidades]);
+
+  // Escuta em Tempo Real o Mini-App PereiraLabs Pix Monitor (PagBank / Ton) também para vendas no PDV!
+  useEffect(() => {
+    if (step !== "payment" || paymentMethod !== "Pix" || totalVenda <= 0) {
+      setAutoPixMonitorReceipt(null);
+      return;
+    }
+    if (!checkIsSupabaseConfigured() || !supabase) return;
+
+    const ch = supabase
+      .channel(`pdv-pix-monitor-${activeEmpresaId}-${Date.now()}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "pix_notificacoes",
+          filter: `empresa_id=eq.${activeEmpresaId}`,
+        },
+        (payload: any) => {
+          const row = payload?.new;
+          if (!row) return;
+          const val = Number(row.valor) || 0;
+          if (Math.abs(val - totalVenda) <= 0.02) {
+            setPaymentStatus("paid");
+            setAutoPixMonitorReceipt({
+              origem: String(row.origem || "pagbank_notif"),
+              valor: val,
+              pagador: row.pagador_nome ? String(row.pagador_nome) : undefined,
+              at: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+            });
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase?.removeChannel(ch);
+    };
+  }, [step, paymentMethod, totalVenda, activeEmpresaId]);
 
   // Escuta WebSocket em Tempo Real (Supabase Realtime) para liquidação automática via Webhook
   useEffect(() => {
@@ -1617,13 +1664,24 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
 
                     {/* Pix Actions & Stone details */}
                     <div className="flex-1 space-y-3">
+                      {/* Confirmação Automática via Mini-App PagBank / Ton no PDV */}
+                      {autoPixMonitorReceipt && (
+                        <div className="rounded-xl border-2 border-emerald-500 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-200 font-bold flex items-center gap-2">
+                          <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <span>
+                            ✅ PIX RECEBIDO AUTOMATICAMENTE ({autoPixMonitorReceipt.origem === "ton_notif" ? "Ton" : "PagBank"}) — {formatCurrency(autoPixMonitorReceipt.valor)}
+                            {autoPixMonitorReceipt.pagador ? ` • Pagador: ${autoPixMonitorReceipt.pagador}` : ""} às {autoPixMonitorReceipt.at}! Pode concluir a venda.
+                          </span>
+                        </div>
+                      )}
+
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                            Stone OpenBank • PJ Ton
+                            Pix BACEN • {dailyOrderCodeInfo.orderCode}
                           </span>
                           <span className="rounded-md bg-secondary px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground">
-                            txid: {activeTxId.slice(0, 16)}...
+                            txid: {activeTxId}
                           </span>
                         </div>
                         <h4 className="text-base font-extrabold text-foreground mt-0.5">

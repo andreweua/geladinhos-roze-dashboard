@@ -34,28 +34,49 @@ export interface OnlineOrder {
   status: OnlineOrderStatus;
   pix_copia_cola?: string;
   pix_confirmado?: boolean;
+  pix_confirmado_por?: string;
+  pix_confirmado_em?: string;
   convertido_pdv?: boolean;
   created_at: string;
   updated_at: string;
+}
+
+interface LocalPixAuditRecord {
+  confirmed: boolean;
+  by?: string;
+  at?: string;
 }
 
 function getPixConfirmedStorageKey(empresaId: string): string {
   return `${BRAND_CONFIG.storagePrefix}_online_pix_confirmed_${empresaId}_v1`;
 }
 
-function getLocalPixConfirmedMap(empresaId: string): Record<string, boolean> {
+function getLocalPixConfirmedMap(empresaId: string): Record<string, LocalPixAuditRecord> {
   try {
     const raw = localStorage.getItem(getPixConfirmedStorageKey(empresaId));
-    return raw ? JSON.parse(raw) : {};
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const out: Record<string, LocalPixAuditRecord> = {};
+    for (const [k, v] of Object.entries(parsed || {})) {
+      if (typeof v === "boolean") out[k] = { confirmed: v };
+      else if (v && typeof v === "object") out[k] = v as LocalPixAuditRecord;
+    }
+    return out;
   } catch {
     return {};
   }
 }
 
-function setLocalPixConfirmed(empresaId: string, orderId: string, confirmed: boolean): void {
+function setLocalPixConfirmed(
+  empresaId: string,
+  orderId: string,
+  confirmed: boolean,
+  by?: string,
+  at?: string
+): void {
   try {
     const map = getLocalPixConfirmedMap(empresaId);
-    map[orderId] = confirmed;
+    map[orderId] = confirmed ? { confirmed: true, by, at } : { confirmed: false };
     localStorage.setItem(getPixConfirmedStorageKey(empresaId), JSON.stringify(map));
   } catch {
     // ignore
@@ -199,7 +220,11 @@ export async function fetchOnlineOrders(
       pix_confirmado:
         typeof r.pix_confirmado === "boolean"
           ? r.pix_confirmado
-          : Boolean(localPixMap[String(r.id)]),
+          : Boolean(localPixMap[String(r.id)]?.confirmed),
+      pix_confirmado_por:
+        r.pix_confirmado_por || localPixMap[String(r.id)]?.by || undefined,
+      pix_confirmado_em:
+        r.pix_confirmado_em || localPixMap[String(r.id)]?.at || undefined,
       convertido_pdv: Boolean(r.convertido_pdv),
       created_at: String(r.created_at || new Date().toISOString()),
       updated_at: String(r.updated_at || new Date().toISOString()),
@@ -214,13 +239,17 @@ export async function fetchOnlineOrders(
 export async function confirmOnlineOrderPix(
   orderId: string,
   confirmed: boolean,
-  empresaId?: string
-): Promise<{ ok: boolean; error?: string }> {
+  empresaId?: string,
+  confirmedBy?: string
+): Promise<{ ok: boolean; error?: string; confirmedBy?: string; confirmedAt?: string }> {
   const id = empresaId || getActiveCompanyId();
-  setLocalPixConfirmed(id, orderId, confirmed);
+  const nowIso = new Date().toISOString();
+  const auditBy = confirmed ? confirmedBy || "Manual (Operador)" : undefined;
+  const auditAt = confirmed ? nowIso : undefined;
+  setLocalPixConfirmed(id, orderId, confirmed, auditBy, auditAt);
 
   if (!checkIsSupabaseConfigured() || !supabase) {
-    return { ok: true };
+    return { ok: true, confirmedBy: auditBy, confirmedAt: auditAt };
   }
 
   try {
@@ -228,18 +257,32 @@ export async function confirmOnlineOrderPix(
       .from("pedidos_online")
       .update({
         pix_confirmado: confirmed,
-        updated_at: new Date().toISOString(),
+        pix_confirmado_por: auditBy || null,
+        pix_confirmado_em: auditAt || null,
+        updated_at: nowIso,
       })
       .eq("id", orderId)
       .eq("empresa_id", id);
 
-    // Se a coluna pix_confirmado ainda não foi adicionada no banco, o cache local já garantiu a marcação
+    // Se as colunas extras ainda não existirem no banco, tenta gravar apenas pix_confirmado
+    if (error && /pix_confirmado_por|pix_confirmado_em/i.test(error.message)) {
+      await supabase
+        .from("pedidos_online")
+        .update({
+          pix_confirmado: confirmed,
+          updated_at: nowIso,
+        })
+        .eq("id", orderId)
+        .eq("empresa_id", id);
+      return { ok: true, confirmedBy: auditBy, confirmedAt: auditAt };
+    }
+
     if (error && !/pix_confirmado/i.test(error.message)) {
       return { ok: false, error: error.message };
     }
-    return { ok: true };
+    return { ok: true, confirmedBy: auditBy, confirmedAt: auditAt };
   } catch {
-    return { ok: true };
+    return { ok: true, confirmedBy: auditBy, confirmedAt: auditAt };
   }
 }
 
