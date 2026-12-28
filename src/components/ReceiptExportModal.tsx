@@ -3,14 +3,14 @@ import {
   X,
   FileText,
   Download,
-  Share2,
   Copy,
   CheckCircle2,
   Receipt,
   FileSpreadsheet,
   FileCode,
   MessageCircle,
-  Sparkles,
+  Printer,
+  Check,
 } from "lucide-react";
 import { Button, Badge } from "@/components/ui/primitives";
 import { VendaDetalhada } from "@/types/dashboard";
@@ -20,8 +20,11 @@ import {
   downloadReceiptTxt,
   downloadReceiptCsv,
   downloadReceiptOfx,
+  printReceipt,
 } from "@/lib/receiptExporter";
-import { formatCurrency, formatDateTime } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
+
+type ExportFormat = "pdf" | "txt" | "csv" | "ofx";
 
 interface ReceiptExportModalProps {
   isOpen: boolean;
@@ -29,18 +32,90 @@ interface ReceiptExportModalProps {
   venda: VendaDetalhada | null;
 }
 
+const FORMAT_OPTIONS: Array<{
+  id: ExportFormat;
+  title: string;
+  ext: string;
+  description: string;
+  accent: string;
+  iconBg: string;
+  badgeClass: string;
+  icon: React.FC<{ className?: string }>;
+}> = [
+  {
+    id: "pdf",
+    title: "Cupom em PDF",
+    ext: ".pdf",
+    description: "Formatado para impressoras térmicas (80mm) ou leitura no celular com links clicáveis.",
+    accent: "border-rose-500/50 bg-rose-500/10 ring-1 ring-rose-500/30",
+    iconBg: "bg-rose-600 text-white",
+    badgeClass: "text-rose-600 border-rose-500/40",
+    icon: FileText,
+  },
+  {
+    id: "txt",
+    title: "Texto / Lista",
+    ext: ".txt",
+    description: "Abre no Bloco de Notas e inclui lista limpa para controle pessoal.",
+    accent: "border-primary/50 bg-primary/10 ring-1 ring-primary/30",
+    iconBg: "bg-secondary text-foreground",
+    badgeClass: "",
+    icon: Download,
+  },
+  {
+    id: "csv",
+    title: "Controle Financeiro / Despesas",
+    ext: ".csv",
+    description: "Compatível com Excel, Google Sheets, Mobills, Organizze e Notion.",
+    accent: "border-emerald-500/50 bg-emerald-500/10 ring-1 ring-emerald-500/30",
+    iconBg: "bg-emerald-600 text-white",
+    badgeClass: "text-emerald-600 border-emerald-500/40",
+    icon: FileSpreadsheet,
+  },
+  {
+    id: "ofx",
+    title: "Extrato Bancário / ERP",
+    ext: ".ofx",
+    description: "Padrão universal aceito por softwares de contabilidade e gestão.",
+    accent: "border-blue-500/50 bg-blue-500/10 ring-1 ring-blue-500/30",
+    iconBg: "bg-blue-600 text-white",
+    badgeClass: "text-blue-600 border-blue-500/40",
+    icon: FileCode,
+  },
+];
+
 export const ReceiptExportModal: React.FC<ReceiptExportModalProps> = ({
   isOpen,
   onClose,
   venda,
 }) => {
+  const [selectedFormats, setSelectedFormats] = useState<ExportFormat[]>(["pdf"]);
   const [copied, setCopied] = useState(false);
-  const [downloadSuccess, setDownloadSuccess] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
   if (!isOpen || !venda) return null;
 
   const shortId = getTicketNumber(venda);
   const rawReceiptText = formatFiscalReceiptText(venda);
+
+  const toggleFormat = (fmt: ExportFormat) => {
+    setSelectedFormats((prev) =>
+      prev.includes(fmt) ? prev.filter((item) => item !== fmt) : [...prev, fmt]
+    );
+  };
+
+  const handleToggleAllFormats = () => {
+    if (selectedFormats.length === FORMAT_OPTIONS.length) {
+      setSelectedFormats(["pdf"]);
+    } else {
+      setSelectedFormats(FORMAT_OPTIONS.map((f) => f.id));
+    }
+  };
+
+  const notifySuccess = (label: string) => {
+    setActionFeedback(label);
+    setTimeout(() => setActionFeedback(null), 3500);
+  };
 
   const handleCopyText = () => {
     navigator.clipboard.writeText(rawReceiptText);
@@ -48,29 +123,37 @@ export const ReceiptExportModal: React.FC<ReceiptExportModalProps> = ({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const notifySuccess = (label: string) => {
-    setDownloadSuccess(label);
-    setTimeout(() => setDownloadSuccess(null), 3000);
+  const triggerDownloads = (formats: ExportFormat[]) => {
+    formats.forEach((fmt, idx) => {
+      const run = () => {
+        if (fmt === "pdf") downloadReceiptPdf(venda);
+        if (fmt === "txt") downloadReceiptTxt(venda);
+        if (fmt === "csv") downloadReceiptCsv(venda);
+        if (fmt === "ofx") downloadReceiptOfx(venda);
+      };
+      // Pequeno espaçamento para o navegador não bloquear múltiplos downloads simultâneos
+      if (idx === 0) run();
+      else setTimeout(run, idx * 250);
+    });
   };
 
-  const handleDownloadPdf = () => {
-    downloadReceiptPdf(venda);
-    notifySuccess("Cupom em PDF baixado com sucesso!");
+  const handleDownloadSelected = () => {
+    if (selectedFormats.length === 0) {
+      notifySuccess("Selecione ao menos 1 formato acima para fazer download.");
+      return;
+    }
+    triggerDownloads(selectedFormats);
+    const labels = selectedFormats.map((f) => `.${f}`).join(", ");
+    notifySuccess(
+      selectedFormats.length === 1
+        ? `Arquivo ${labels} baixado com sucesso!`
+        : `${selectedFormats.length} arquivos (${labels}) baixados com sucesso!`
+    );
   };
 
-  const handleDownloadTxt = () => {
-    downloadReceiptTxt(venda);
-    notifySuccess("Cupom em Texto (.txt) baixado com sucesso!");
-  };
-
-  const handleDownloadCsv = () => {
-    downloadReceiptCsv(venda);
-    notifySuccess("Arquivo de despesa (.csv) baixado para Excel/Mobills!");
-  };
-
-  const handleDownloadOfx = () => {
-    downloadReceiptOfx(venda);
-    notifySuccess("Arquivo bancário (.ofx) gerado para software financeiro!");
+  const handlePrintSelected = () => {
+    printReceipt(venda);
+    notifySuccess("Janela de impressão do cupom aberta!");
   };
 
   const handleSendWhatsApp = () => {
@@ -78,7 +161,40 @@ export const ReceiptExportModal: React.FC<ReceiptExportModalProps> = ({
     const targetUrl = cleanPhone
       ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(rawReceiptText)}`
       : `https://wa.me/?text=${encodeURIComponent(rawReceiptText)}`;
+
+    // Abre o WhatsApp imediatamente com o cupom formatado (com links clicáveis)
     window.open(targetUrl, "_blank");
+
+    // Se houver formatos selecionados (ex: PDF/CSV/OFX), também baixa para anexar se desejar
+    const fileFormats = selectedFormats.filter((f) => f !== "txt");
+    if (fileFormats.length > 0) {
+      triggerDownloads(fileFormats);
+      notifySuccess(
+        `WhatsApp aberto com o cupom e arquivo(s) ${fileFormats.map((f) => `.${f}`).join(", ")} baixado(s) para anexar!`
+      );
+    } else {
+      notifySuccess("WhatsApp aberto com o cupom pronto para envio!");
+    }
+  };
+
+  // Renderiza o texto da pré-visualização tornando URLs clicáveis
+  const renderPreviewWithLinks = (text: string) => {
+    const parts = text.split(/(https?:\/\/[^\s]+)/g);
+    return parts.map((part, idx) =>
+      /^https?:\/\//.test(part) ? (
+        <a
+          key={idx}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-primary underline hover:opacity-80"
+        >
+          {part}
+        </a>
+      ) : (
+        <React.Fragment key={idx}>{part}</React.Fragment>
+      )
+    );
   };
 
   return (
@@ -104,7 +220,7 @@ export const ReceiptExportModal: React.FC<ReceiptExportModalProps> = ({
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                Exporte em PDF, TXT, CSV financeiro ou envie no WhatsApp do cliente
+                Selecione um ou mais formatos e escolha: Download, Imprimir ou WhatsApp
               </p>
             </div>
           </div>
@@ -119,148 +235,142 @@ export const ReceiptExportModal: React.FC<ReceiptExportModalProps> = ({
         </div>
 
         {/* Feedback Alert */}
-        {downloadSuccess && (
+        {actionFeedback && (
           <div className="m-4 mb-0 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-400 animate-in slide-in-from-top-1">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>{downloadSuccess}</span>
+            <span>{actionFeedback}</span>
           </div>
         )}
 
         {/* Body Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          {/* Action Grid: 4 Download Formats */}
+          {/* Step 1: Multi-select Formats */}
           <div>
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5">
-              Escolha o Formato de Exportação:
-            </p>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                1. Escolha o Formato de Exportação (pode marcar mais de 1):
+              </p>
+              <button
+                type="button"
+                onClick={handleToggleAllFormats}
+                className="text-[11px] font-bold text-primary hover:underline"
+              >
+                {selectedFormats.length === FORMAT_OPTIONS.length
+                  ? "Deixar só PDF"
+                  : "Selecionar todos"}
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* PDF Button */}
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                className="flex items-start gap-3 p-3.5 rounded-2xl border border-rose-500/30 bg-rose-500/5 hover:bg-rose-500/10 hover:border-rose-500/50 transition-all text-left group"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow-sm group-hover:scale-105 transition-transform">
-                  <FileText className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-foreground">
-                      Baixar Cupom em PDF
+              {FORMAT_OPTIONS.map((opt) => {
+                const Icon = opt.icon;
+                const isSelected = selectedFormats.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => toggleFormat(opt.id)}
+                    aria-pressed={isSelected}
+                    className={`relative flex items-start gap-3 p-3.5 rounded-2xl border transition-all text-left group ${
+                      isSelected
+                        ? opt.accent
+                        : "border-border bg-card hover:bg-secondary/40"
+                    }`}
+                  >
+                    <div
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm transition-transform group-hover:scale-105 ${opt.iconBg}`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1 min-w-0 pr-5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-bold text-foreground">
+                          {opt.title}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className={`text-[9px] px-1.5 py-0 ${opt.badgeClass}`}
+                        >
+                          {opt.ext}
+                        </Badge>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                        {opt.description}
+                      </p>
+                    </div>
+                    <span
+                      className={`absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-md border text-white transition-colors ${
+                        isSelected
+                          ? "border-primary bg-primary"
+                          : "border-border bg-background"
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3.5 w-3.5" />}
                     </span>
-                    <Badge variant="outline" className="text-[9px] px-1.5 py-0 text-rose-600 border-rose-500/40">
-                      .pdf
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    Formatado para impressoras térmicas (80mm) ou leitura no celular.
-                  </p>
-                </div>
-              </button>
-
-              {/* TXT Button */}
-              <button
-                type="button"
-                onClick={handleDownloadTxt}
-                className="flex items-start gap-3 p-3.5 rounded-2xl border border-border bg-card hover:bg-secondary/40 hover:border-border transition-all text-left group"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground group-hover:scale-105 transition-transform">
-                  <Download className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-foreground">
-                      Baixar Texto / Lista
-                    </span>
-                    <Badge variant="outline" className="text-[9px] px-1.5 py-0">
-                      .txt
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    Abre no Bloco de Notas e inclui lista limpa para controle pessoal.
-                  </p>
-                </div>
-              </button>
-
-              {/* CSV Button (Excel / Mobills / Organizze) */}
-              <button
-                type="button"
-                onClick={handleDownloadCsv}
-                className="flex items-start gap-3 p-3.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 hover:border-emerald-500/50 transition-all text-left group"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm group-hover:scale-105 transition-transform">
-                  <FileSpreadsheet className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-foreground">
-                      Controle Financeiro / Despesas
-                    </span>
-                    <Badge variant="outline" className="text-[9px] px-1.5 py-0 text-emerald-600 border-emerald-500/40">
-                      .csv
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    Compatível com Excel, Google Sheets, Mobills, Organizze e Notion.
-                  </p>
-                </div>
-              </button>
-
-              {/* OFX Button (Bank File) */}
-              <button
-                type="button"
-                onClick={handleDownloadOfx}
-                className="flex items-start gap-3 p-3.5 rounded-2xl border border-blue-500/30 bg-blue-500/5 hover:bg-blue-500/10 hover:border-blue-500/50 transition-all text-left group"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm group-hover:scale-105 transition-transform">
-                  <FileCode className="h-5 w-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-foreground">
-                      Extrato Bancário / ERP
-                    </span>
-                    <Badge variant="outline" className="text-[9px] px-1.5 py-0 text-blue-600 border-blue-500/40">
-                      .ofx
-                    </Badge>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                    Padrão universal aceito por softwares de contabilidade e gestão.
-                  </p>
-                </div>
-              </button>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* WhatsApp Direct Dispatch Strip */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 to-transparent">
-            <div>
-              <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                Enviar Cupom pelo WhatsApp
+          {/* Step 2: Action Choice (Download, Imprimir, WhatsApp) */}
+          <div className="rounded-2xl border border-border/80 bg-secondary/25 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                2. Escolha a Ação:
               </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {venda.cliente_telefone
-                  ? `Destinatário cadastrado: ${venda.cliente_telefone}`
-                  : "Abre o WhatsApp para você escolher a conversa ou grupo"}
-              </p>
+              <span className="text-[11px] font-semibold text-primary">
+                {selectedFormats.length === 0
+                  ? "Nenhum formato marcado"
+                  : `${selectedFormats.length} selecionado(s): ${selectedFormats
+                      .map((f) => `.${f}`)
+                      .join(", ")}`}
+              </span>
             </div>
 
-            <Button
-              size="sm"
-              onClick={handleSendWhatsApp}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs gap-1.5 self-start sm:self-auto shrink-0"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              <span>Abrir WhatsApp</span>
-            </Button>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button
+                type="button"
+                onClick={handleDownloadSelected}
+                disabled={selectedFormats.length === 0}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-40 transition-opacity"
+              >
+                <Download className="h-4 w-4" />
+                <span>Fazer Download ({selectedFormats.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintSelected}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs font-bold text-foreground shadow-sm hover:bg-secondary transition-colors"
+              >
+                <Printer className="h-4 w-4 text-primary" />
+                <span>Imprimir Cupom</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSendWhatsApp}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition-colors"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>Enviar por WhatsApp</span>
+              </button>
+            </div>
+
+            <p className="text-[11px] text-muted-foreground">
+              {venda.cliente_telefone
+                ? `WhatsApp cadastrado do cliente: ${venda.cliente_telefone}. `
+                : "No WhatsApp você escolhe a conversa ou grupo. "}
+              Ao clicar em <strong>Enviar por WhatsApp</strong> com PDF/CSV/OFX marcados, o arquivo também é baixado para você anexar se quiser.
+            </p>
           </div>
 
           {/* Visual Receipt Preview Box */}
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                Pré-visualização do Cupom:
+                Pré-visualização do Cupom (links clicáveis):
               </span>
               <button
                 type="button"
@@ -282,7 +392,7 @@ export const ReceiptExportModal: React.FC<ReceiptExportModalProps> = ({
             </div>
 
             <div className="rounded-2xl border border-border bg-secondary/30 p-4 font-mono text-[11px] text-foreground leading-relaxed overflow-x-auto whitespace-pre-wrap max-h-56 select-all shadow-inner">
-              {rawReceiptText}
+              {renderPreviewWithLinks(rawReceiptText)}
             </div>
           </div>
         </div>

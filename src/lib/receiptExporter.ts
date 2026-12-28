@@ -204,7 +204,7 @@ export function downloadReceiptPdf(
 
   // Altura dinâmica para acomodar todos os itens, cabeçalho e Passaporte da Estrada Real
   const isThematic = texts.tipoCupom !== "padrao_comercial";
-  const estimatedHeight = Math.max(250, (isThematic ? 245 : 205) + venda.itens.length * 5);
+  const estimatedHeight = Math.max(260, (isThematic ? 255 : 215) + venda.itens.length * 5);
 
   const doc = new jsPDF({
     orientation: "portrait",
@@ -501,15 +501,105 @@ export function downloadReceiptPdf(
         ? `(${rawZapDigits.slice(0, 2)}) ${rawZapDigits.slice(2, 6)}-${rawZapDigits.slice(6)}`
         : saleComp?.whatsapp || "";
   const zap = options.empresaTelefone || formattedZap || "(14) 99815-3792";
-  const insta = options.instagram || "@estacaodaro.gourmet";
-  doc.text(`WhatsApp: ${zap} • Instagram: ${insta}`, pageWidth / 2, y, { align: "center" });
-  y += 3.5;
+  const zapDigitsClean = zap.replace(/\D/g, "");
+  const zapUrl = zapDigitsClean
+    ? `https://wa.me/${zapDigitsClean.startsWith("55") ? zapDigitsClean : `55${zapDigitsClean}`}`
+    : "https://wa.me/5514998153792";
+  const insta = (options.instagram || "@estacaodaro.gourmet").trim();
+  const instaUrl = `https://instagram.com/${insta.replace(/^@/, "")}`;
+  const siteUrl = "https://www.estacaodaro.com.br";
+
+  // Links clicáveis no PDF (Site, WhatsApp e Instagram)
+  doc.setTextColor(29, 78, 216);
+  const siteLabel = `Peça online: ${siteUrl}`;
+  const siteW = doc.getTextWidth(siteLabel);
+  doc.textWithLink(siteLabel, (pageWidth - siteW) / 2, y, { url: siteUrl });
+  y += 3.2;
+
+  const zapLabel = `WhatsApp: ${zap}`;
+  const zapW = doc.getTextWidth(zapLabel);
+  doc.textWithLink(zapLabel, (pageWidth - zapW) / 2, y, { url: zapUrl });
+  y += 3.2;
+
+  const instaLabel = `Instagram: ${insta}`;
+  const instaW = doc.getTextWidth(instaLabel);
+  doc.textWithLink(instaLabel, (pageWidth - instaW) / 2, y, { url: instaUrl });
+  doc.setTextColor(0, 0, 0);
+  y += 3.6;
 
   doc.setFontSize(5);
   doc.text("Desenvolvido por: PereiraLabs - Divisao de Tecnologia e IA", pageWidth / 2, y, { align: "center" });
 
   // Salva o PDF no dispositivo
   doc.save(`bilhete-embarque-${ticketNumber}.pdf`);
+}
+
+/**
+ * 4B. IMPRESSÃO DIRETA DO CUPOM (Térmica 80mm ou Impressora A4)
+ */
+export function printReceipt(
+  venda: VendaDetalhada,
+  options: FiscalReceiptOptions = {}
+): void {
+  const receiptText = formatFiscalReceiptText(venda, options);
+  const ticketNumber = getTicketNumber(venda);
+  const escaped = receiptText
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(
+      /(https?:\/\/[^\s]+)/g,
+      '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:underline;">$1</a>'
+    );
+
+  const printWin = window.open("", "_blank", "width=420,height=720");
+  if (!printWin) {
+    window.print();
+    return;
+  }
+
+  printWin.document.open();
+  printWin.document.write(`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Cupom ${ticketNumber}</title>
+  <style>
+    @page { size: 80mm auto; margin: 4mm; }
+    body {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #111827;
+      margin: 0 auto;
+      max-width: 76mm;
+      padding: 8px;
+      background: #fff;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      font-family: inherit;
+    }
+    @media print {
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <pre>${escaped}</pre>
+  <div class="no-print" style="margin-top:14px;text-align:center;">
+    <button onclick="window.print()" style="padding:8px 16px;font-weight:bold;cursor:pointer;">Imprimir Agora</button>
+  </div>
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 250);
+    };
+  </script>
+</body>
+</html>`);
+  printWin.document.close();
 }
 
 /**

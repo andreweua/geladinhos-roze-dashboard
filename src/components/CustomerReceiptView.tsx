@@ -600,9 +600,36 @@ export const CustomerReceiptView: React.FC<CustomerReceiptViewProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="border-t border-border/80 px-6 py-3 bg-secondary/30 text-center text-[10px] text-muted-foreground">
-          A cada 10 paradas, ganhe 1 viagem doce! Guarde este bilhete. • {BRAND_CONFIG.developerCredit.studio}
+        {/* Footer com links clicáveis */}
+        <div className="border-t border-border/80 px-6 py-3 bg-secondary/30 text-center text-[10px] text-muted-foreground space-y-1">
+          <p>A cada 10 paradas, ganhe 1 viagem doce! Guarde este bilhete.</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-semibold">
+            <a
+              href="https://www.estacaodaro.com.br"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              🌐 www.estacaodaro.com.br
+            </a>
+            <a
+              href="https://wa.me/5514998153792"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-emerald-600 dark:text-emerald-400 hover:underline"
+            >
+              📱 WhatsApp (14) 99815-3792
+            </a>
+            <a
+              href="https://instagram.com/estacaodaro.gourmet"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-rose-600 dark:text-rose-400 hover:underline"
+            >
+              📸 @estacaodaro.gourmet
+            </a>
+          </div>
+          <p className="opacity-75">{BRAND_CONFIG.developerCredit.studio}</p>
         </div>
       </div>
     </div>

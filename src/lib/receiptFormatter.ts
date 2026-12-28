@@ -223,6 +223,13 @@ export function formatFiscalReceiptText(
     formatCompanyWhatsapp(saleCompany.whatsapp) ||
     formatCompanyWhatsapp(saleCompany.chavePix) ||
     "(14) 99815-3792";
+  const resolvedPhoneDigitsOnly = resolvedCompanyPhone.replace(/\D/g, "");
+  const resolvedWhatsappUrl = resolvedPhoneDigitsOnly
+    ? `https://wa.me/${resolvedPhoneDigitsOnly.startsWith("55") ? resolvedPhoneDigitsOnly : `55${resolvedPhoneDigitsOnly}`}`
+    : "https://wa.me/5514998153792";
+  const resolvedInstagramHandle = (options.instagram || "@estacaodaro.gourmet").trim();
+  const resolvedInstagramUrl = `https://instagram.com/${resolvedInstagramHandle.replace(/^@/, "")}`;
+  const resolvedSiteUrl = "https://www.estacaodaro.com.br";
   const resolvedCityHeader = (saleCompany.cidade || "JAÚ - SP").toUpperCase();
 
   if (venda.forma_pagamento === "Pix") {
@@ -262,8 +269,9 @@ ${paymentDetails}
 ${options.receiptUrl ? `\n📥 *Comprovante Digital Permanente:*\n${options.receiptUrl}\n` : ""}
 ${doubleDivider}
 Agradecemos a sua preferência! Volte sempre!
-📱 Contato: ${resolvedCompanyPhone}
-${options.instagram ? `📸 Instagram: ${options.instagram}\n` : ""}${divider}
+🌐 Peça online: ${resolvedSiteUrl}
+📱 Contato: ${resolvedCompanyPhone} — ${resolvedWhatsappUrl}
+${options.instagram ? `📸 Instagram: ${resolvedInstagramHandle} — ${resolvedInstagramUrl}\n` : ""}${divider}
 _Desenvolvido por:_
 *PereiraLabs*
 _Divisão de Tecnologia e IA_
@@ -298,9 +306,9 @@ Progresso: ${passportGrid}
 ${isFreeTripAvailable ? `\n🎉 *⭐ VIAGEM DOCE GRÁTIS DISPONÍVEL! ⭐*\n_Apresente este bilhete para resgatar seu geladinho cortesia!_\n` : ""}${options.receiptUrl ? `\n📥 *Acesse seu cupom e baixe em PDF a qualquer momento:*\n${options.receiptUrl}\n` : ""}
 ${doubleDivider}
 A cada 10 paradas, ganhe 1 viagem doce! Guarde este bilhete.
-🌐 Peça online: https://www.estacaodaro.com.br
-📱 WhatsApp: ${resolvedCompanyPhone}
-📸 Instagram: ${options.instagram || "@estacaodaro.gourmet"}
+🌐 Peça online: ${resolvedSiteUrl}
+📱 WhatsApp: ${resolvedCompanyPhone} — ${resolvedWhatsappUrl}
+📸 Instagram: ${resolvedInstagramHandle} — ${resolvedInstagramUrl}
 ${divider}
 _Desenvolvido por:_
 *PereiraLabs*

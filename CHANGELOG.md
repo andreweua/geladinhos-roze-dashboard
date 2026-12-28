@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.13.2] - 2026-12-28
+
+### Melhorado (Seleção Múltipla & Impressão no Comprovante + Links Clicáveis no Rodapé)
+- **Modal de Comprovante (`src/components/ReceiptExportModal.tsx`, `src/lib/receiptExporter.ts`)**:
+  - Agora permite marcar **um ou vários formatos** (`.pdf`, `.txt`, `.csv`, `.ofx`) e escolher a ação desejada: **Fazer Download**, **Imprimir Cupom** (80mm / A4) ou **Enviar por WhatsApp**.
+- **Links Clicáveis no Rodapé (`src/lib/receiptFormatter.ts`, `src/lib/receiptExporter.ts`, `src/components/CustomerReceiptView.tsx`)**:
+  - Site (`https://www.estacaodaro.com.br`), WhatsApp (`https://wa.me/5514998153792`) e Instagram (`https://instagram.com/estacaodaro.gourmet`) agora são **100% clicáveis** no texto enviado pelo WhatsApp, dentro do PDF exportado (`textWithLink`), na pré-visualização do modal e na página do recibo online.
+- Versão `v3.13.2` (Build `2026122803`, Android `versionCode 89`).
+
+---
+
 ## [3.13.1] - 2026-12-28
 
 ### Melhorado (Pix Fácil de Copiar no PDV + Gatilhos de Compra em Formato Cupom com Locomotiva & Site Oficial)
