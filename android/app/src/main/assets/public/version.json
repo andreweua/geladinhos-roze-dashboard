@@ -1,9 +1,9 @@
 {
-  "version": "3.12.0",
-  "build": 2026121801,
-  "releaseDate": "2026-12-18T03:05:00.000Z",
+  "version": "3.13.0",
+  "build": 2026122801,
+  "releaseDate": "2026-12-28T02:15:00.000Z",
   "features": [
-    "Baixa automática de Pix via Mini-App (PagBank/Ton) funcionando em tempo real tanto nos Pedidos Online quanto no PDV do balcão",
-    "Pedidos Online Pix: etapas de preparo, entrega e lançamento no PDV ficam bloqueadas até a confirmação do Pix (automática ou manual) com auditoria completa de quem deu baixa e horário exato"
+    "Entradas Pix (PagBank / Ton) detalhadas com Data, Hora, Pagador, Origem e botão de Vincular diretamente ao pedido online ou venda PDV — dispensar tira apenas do alerta, mantendo histórico permanente na Visão Geral e no Financeiro",
+    "PDV: ao gerar um QR Code Pix e sair sem finalizar, a venda fica salva automaticamente como Pendente (fora dos gráficos/DRE/estoque) podendo ser reaberta e vinculada se o Pix cair"
   ]
 }

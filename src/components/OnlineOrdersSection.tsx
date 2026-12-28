@@ -18,6 +18,7 @@ import {
   Package,
   QrCode,
   Lock,
+  Link2,
 } from "lucide-react";
 import { getCurrentUser } from "@/services/authService";
 import {
@@ -26,6 +27,7 @@ import {
   fetchOnlineOrders,
   fetchPendingPixNotifications,
   fetchStorefrontConfig,
+  linkPixNotificationToOrder,
   loadLocalStorefrontConfig,
   OnlineOrder,
   OnlineOrderStatus,
@@ -109,6 +111,7 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [pendingPixNotifs, setPendingPixNotifs] = useState<PixNotificationItem[]>([]);
+  const [selectedOrderByPix, setSelectedOrderByPix] = useState<Record<string, string>>({});
 
   const loadAll = async () => {
     setLoading(true);
@@ -481,36 +484,106 @@ export const OnlineOrdersSection: React.FC<OnlineOrdersSectionProps> = ({
 
       {/* Alerta em Tempo Real: Pix capturado pelo Mini-App (PagBank / Ton) aguardando revisão */}
       {pendingPixNotifs.length > 0 && (
-        <div className="rounded-2xl border-2 border-teal-500 bg-teal-500/10 p-4 space-y-2 shadow-sm">
-          <div className="flex items-center gap-2 text-sm font-black text-teal-800 dark:text-teal-200">
-            <QrCode className="h-4 w-4 text-teal-600" />
-            <span>⚡ Pix Recebido no Celular do Caixa ({pendingPixNotifs.length}) — Conferir &amp; Vincular</span>
+        <div className="rounded-2xl border-2 border-teal-500 bg-teal-500/10 p-4 space-y-2.5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-black text-teal-800 dark:text-teal-200">
+              <QrCode className="h-4 w-4 text-teal-600" />
+              <span>⚡ Pix Recebido no Celular do Caixa ({pendingPixNotifs.length}) — Conferir &amp; Vincular</span>
+            </div>
+            <span className="text-[11px] text-teal-700 dark:text-teal-300">
+              Todos ficam salvos no histórico da Visão Geral &amp; Financeiro
+            </span>
           </div>
-          <div className="space-y-1.5">
-            {pendingPixNotifs.map((n) => (
-              <div
-                key={n.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-background/80 border border-teal-500/30 px-3 py-2 text-xs"
-              >
-                <div>
-                  <strong className="text-teal-700 dark:text-teal-300">{formatCurrency(n.valor)}</strong>
-                  {n.pagador_nome ? <span> • Pagador: <strong>{n.pagador_nome}</strong></span> : null}
-                  <span className="text-muted-foreground"> • {n.origem === "ton_notif" ? "Ton" : "PagBank"}</span>
-                  <p className="text-[11px] text-muted-foreground">{n.mensagem}</p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    await dismissPixNotification(n.id);
-                    setPendingPixNotifs((prev) => prev.filter((item) => item.id !== n.id));
-                  }}
-                  className="text-[11px] h-7"
+          <div className="space-y-2">
+            {pendingPixNotifs.map((n) => {
+              const dt = new Date(n.created_at);
+              const dateStr = dt.toLocaleDateString("pt-BR");
+              const timeStr = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+              const unconfirmedPixOrders = activeOrders.filter(
+                (o) => o.forma_pagamento.toLowerCase().includes("pix") && !o.pix_confirmado
+              );
+
+              return (
+                <div
+                  key={n.id}
+                  className="rounded-xl bg-background/85 border border-teal-500/30 p-3 text-xs space-y-2"
                 >
-                  Dispensar
-                </Button>
-              </div>
-            ))}
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <strong className="text-sm text-teal-700 dark:text-teal-300">
+                          {formatCurrency(n.valor)}
+                        </strong>
+                        <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-bold">
+                          {n.origem === "ton_notif" ? "Ton" : "PagBank"}
+                        </span>
+                        <span className="text-[11px] text-foreground">
+                          📅 <strong>{dateStr}</strong> às <strong>{timeStr}</strong>
+                        </span>
+                      </div>
+                      {n.pagador_nome && (
+                        <p className="text-[11px] text-foreground">
+                          👤 Pagador: <strong>{n.pagador_nome}</strong>
+                        </p>
+                      )}
+                      <p className="text-[11px] text-muted-foreground">{n.mensagem}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      title="Remove deste alerta, mas mantém registrado no histórico da Visão Geral e Financeiro"
+                      onClick={async () => {
+                        await dismissPixNotification(n.id);
+                        setPendingPixNotifs((prev) => prev.filter((item) => item.id !== n.id));
+                      }}
+                      className="text-[11px] h-7"
+                    >
+                      Dispensar da Tela
+                    </Button>
+                  </div>
+
+                  {unconfirmedPixOrders.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-border/60">
+                      <select
+                        value={selectedOrderByPix[n.id] || ""}
+                        onChange={(e) =>
+                          setSelectedOrderByPix((prev) => ({ ...prev, [n.id]: e.target.value }))
+                        }
+                        className="flex-1 min-w-[210px] rounded-lg border border-input bg-background px-2 py-1 text-[11px]"
+                      >
+                        <option value="">-- Selecionar pedido online para vincular este Pix --</option>
+                        {unconfirmedPixOrders.map((ord) => (
+                          <option key={ord.id} value={ord.id}>
+                            Pedido {ord.codigo} • {ord.cliente_nome} • {formatCurrency(ord.total)}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        size="sm"
+                        disabled={!selectedOrderByPix[n.id] || busyOrderId === n.id}
+                        onClick={async () => {
+                          const targetOrderId = selectedOrderByPix[n.id];
+                          if (!targetOrderId) return;
+                          setBusyOrderId(n.id);
+                          try {
+                            const who = `Vinculado — ${getCurrentUser()?.name || "Operador"} (${n.origem === "ton_notif" ? "Ton" : "PagBank"})`;
+                            await linkPixNotificationToOrder(n.id, targetOrderId, empresaId, who);
+                            setPendingPixNotifs((prev) => prev.filter((item) => item.id !== n.id));
+                            await loadAll();
+                          } finally {
+                            setBusyOrderId(null);
+                          }
+                        }}
+                        className="h-7 gap-1 bg-teal-600 text-white hover:bg-teal-700 text-[11px] font-bold"
+                      >
+                        <Link2 className="h-3 w-3" />
+                        <span>Vincular ao Pedido</span>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

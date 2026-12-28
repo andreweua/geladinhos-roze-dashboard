@@ -39,6 +39,7 @@ import { DateFilterRange } from "@/types/dashboard";
 import { formatCurrency } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/primitives";
 import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
+import { PixEntriesCard } from "@/components/PixEntriesCard";
 
 interface FinanceSectionProps {
   empresaId: string;
@@ -874,6 +875,8 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
           </div>
         </div>
       )}
+      {/* Histórico Permanente de Entradas Pix (PagBank / Ton) no Financeiro */}
+      <PixEntriesCard empresaId={empresaId} />
     </section>
   );
 };

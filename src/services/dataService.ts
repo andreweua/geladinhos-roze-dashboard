@@ -1750,10 +1750,58 @@ export async function completePendingSale(
 ): Promise<DashboardDataSnapshot> {
   const current = await fetchDashboardData();
   const nowIso = new Date().toISOString();
+  const targetSale = current.vendas.find(
+    (v) => v.id === vendaIdOrTxId || v.pix_txid === vendaIdOrTxId
+  );
 
-  if (current.source === "supabase" && supabase) {
-    // Tenta primeiro via RPC seguro
-    await supabase.rpc("settle_stone_pix_sale", { txid_param: vendaIdOrTxId });
+  if (current.source === "supabase" && supabase && targetSale) {
+    if (targetSale.status === "concluida") return current;
+
+    await supabase
+      .from("vendas")
+      .update({ status: "concluida" })
+      .eq("id", targetSale.id);
+
+    // Baixa estoque dos itens desta venda reaberta
+    const itensDaVenda = current.itensVenda.filter((i) => i.venda_id === targetSale.id);
+    const qtyByProd = new Map<string, number>();
+    itensDaVenda.forEach((it) => {
+      qtyByProd.set(it.produto_id, (qtyByProd.get(it.produto_id) || 0) + (Number(it.quantidade) || 0));
+    });
+
+    for (const [produtoId, totalQtd] of qtyByProd.entries()) {
+      const lote = current.estoqueLotes.find((e) => e.produto_id === produtoId);
+      if (lote && !String(lote.id).startsWith("est-")) {
+        await supabase
+          .from("estoque_lotes")
+          .update({
+            quantidade_disponivel: Math.max(0, lote.quantidade_disponivel - totalQtd),
+            updated_at: nowIso,
+          })
+          .eq("id", lote.id);
+      }
+    }
+
+    // Carimba o Passaporte após confirmação do pagamento pendente
+    if (targetSale.cliente_telefone || targetSale.cliente_nome) {
+      const productMap = new Map(current.produtos.map((p) => [p.id, p]));
+      const paidItems = itensDaVenda.filter((i) => Number(i.preco_unitario) > 0);
+      const updatedCust = saveOrUpdateCustomer({
+        empresaId: targetSale.empresaId || getActiveCompanyId(),
+        nome: targetSale.cliente_nome,
+        telefone: targetSale.cliente_telefone,
+        endereco: targetSale.endereco_entrega,
+        valorCompra: targetSale.valor_total,
+        itens: paidItems.map((i) => ({
+          produto_nome: productMap.get(i.produto_id)?.nome || "Produto",
+          quantidade: i.quantidade,
+        })),
+      });
+      if (updatedCust) {
+        await saveCustomerToSupabase(updatedCust).catch(() => {});
+      }
+    }
+
     return fetchDashboardData();
   }
 

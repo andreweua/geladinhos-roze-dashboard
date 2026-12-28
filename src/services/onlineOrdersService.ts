@@ -330,6 +330,83 @@ export async function fetchPendingPixNotifications(
   }
 }
 
+export async function fetchAllPixNotifications(
+  empresaId?: string,
+  limit = 40
+): Promise<PixNotificationItem[]> {
+  const id = empresaId || getActiveCompanyId();
+  if (!checkIsSupabaseConfigured() || !supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from("pix_notificacoes")
+      .select("*")
+      .eq("empresa_id", id)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error || !Array.isArray(data)) return [];
+    return data.map((r: any) => ({
+      id: String(r.id),
+      empresa_id: String(r.empresa_id),
+      origem: String(r.origem || "pagbank_notif"),
+      titulo: r.titulo || undefined,
+      mensagem: String(r.mensagem || ""),
+      valor: Number(r.valor) || 0,
+      pagador_nome: r.pagador_nome || undefined,
+      pedido_online_id: r.pedido_online_id || undefined,
+      status_conciliacao: (r.status_conciliacao || "pendente_revisao") as PixNotificationItem["status_conciliacao"],
+      created_at: String(r.created_at || new Date().toISOString()),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function linkPixNotificationToOrder(
+  notifId: string,
+  orderId: string,
+  empresaId?: string,
+  confirmedBy?: string
+): Promise<{ ok: boolean }> {
+  const id = empresaId || getActiveCompanyId();
+  await confirmOnlineOrderPix(orderId, true, id, confirmedBy || "Vinculado Manualmente");
+  if (!checkIsSupabaseConfigured() || !supabase) return { ok: true };
+  try {
+    await supabase
+      .from("pix_notificacoes")
+      .update({
+        status_conciliacao: "confirmado",
+        pedido_online_id: orderId,
+      })
+      .eq("id", notifId)
+      .eq("empresa_id", id);
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function linkPixNotificationToPdvSale(
+  notifId: string,
+  vendaId: string,
+  empresaId?: string
+): Promise<{ ok: boolean }> {
+  const id = empresaId || getActiveCompanyId();
+  if (!checkIsSupabaseConfigured() || !supabase) return { ok: true };
+  try {
+    await supabase
+      .from("pix_notificacoes")
+      .update({
+        status_conciliacao: "confirmado",
+        pedido_online_id: `pdv:${vendaId}`,
+      })
+      .eq("id", notifId)
+      .eq("empresa_id", id);
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export async function dismissPixNotification(notifId: string): Promise<void> {
   if (!checkIsSupabaseConfigured() || !supabase) return;
   try {

@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.13.0] - 2026-12-28
+
+### Adicionado (Histórico Permanente de Entradas Pix + Vinculação Direta & Reabertura de Venda PDV com QR Code Abandonado)
+- **Card Permanente `Entradas Pix Capturadas (PagBank / Ton)` (`src/components/PixEntriesCard.tsx`, `src/App.tsx`, `src/components/FinanceSection.tsx`)**:
+  - Exibe na **Visão Geral** e no **Financeiro** todas as entradas Pix capturadas pelo Mini-App com **data, hora, valor, pagador, origem e status** (*Vinculado*, *Aguardando Vinculação* ou *Dispensado*), garantindo histórico permanente mesmo após dispensar da tela de alertas.
+- **Vinculação Direta nos Pedidos Online (`src/components/OnlineOrdersSection.tsx`, `src/services/onlineOrdersService.ts`)**:
+  - Banner de alerta agora exibe data/hora e seletor direto para **Vincular ao Pedido** em 1 clique com auditoria.
+- **Registro & Reabertura de Venda PDV com QR Code Abandonado (`src/components/PointOfSaleModal.tsx`, `src/services/dataService.ts`)**:
+  - Ao fechar o PDV depois de gerar um QR Code Pix sem finalizar, a venda é salva automaticamente como `status: "pendente"` (sem impactar gráficos, DRE ou estoque) e pode ser **reaberta e vinculada** a qualquer entrada Pix com 1 clique via `completePendingSale`.
+- Versão `v3.13.0` (Build `2026122801`, Android `versionCode 87`).
+
+---
+
 ## [3.12.0] - 2026-12-18
 
 ### Adicionado (Baixa Automática Pix no PDV + Trava de Etapas & Auditoria de Quem Confirmou)

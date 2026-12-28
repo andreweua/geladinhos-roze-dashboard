@@ -678,10 +678,58 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
       setCanalVenda("Balcao");
       setStep("cart");
       setPaymentStatus("idle");
+      setAutoPixMonitorReceipt(null);
       onClose();
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // Se o operador gerou QR Code Pix e saiu sem finalizar, salva a venda como "pendente"
+  // (fica fora dos gráficos/DRE/estoque como estornada, mas pode ser reaberta e vinculada se o Pix cair!)
+  const handleCloseSafely = async () => {
+    const qrWasGenerated =
+      step === "payment" &&
+      paymentMethod === "Pix" &&
+      totalVenda > 0 &&
+      Boolean(activePixPayload) &&
+      paymentStatus !== "paid" &&
+      selectedItems.length > 0 &&
+      !isSubmitting;
+
+    if (qrWasGenerated) {
+      setIsSubmitting(true);
+      try {
+        await onSubmitSale({
+          empresaId: activeEmpresaId,
+          forma_pagamento: "Pix",
+          cliente_nome: identificarCliente && clienteNome.trim() ? clienteNome.trim() : undefined,
+          cliente_telefone: identificarCliente && clienteTelefone.trim() ? clienteTelefone.trim() : undefined,
+          canal_venda: canalVenda,
+          tipo_entrega: tipoEntrega,
+          plataforma_delivery: tipoEntrega === "DELIVERY" ? plataformaDelivery : undefined,
+          endereco_entrega: tipoEntrega === "DELIVERY" ? enderecoEntrega.trim() || undefined : undefined,
+          linha_rota: rotaLinha,
+          status: "pendente",
+          data_venda: resolvedSaleDateIso,
+          pix_txid: activeTxId,
+          pix_copia_cola: activePixPayload,
+          itens: buildSaleItemsPayload(),
+        });
+      } catch (err) {
+        console.warn("Não foi possível registrar venda Pix abandonada como pendente:", err);
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
+
+    setQuantities({});
+    setApplyFreeTripRedemption(false);
+    setSaleDateTime("");
+    setStep("cart");
+    setPaymentStatus("idle");
+    setAutoPixMonitorReceipt(null);
+    onClose();
   };
 
   const valorPagoNum = parseLocaleNumber(valorPagoDinheiro) || 0;
@@ -817,7 +865,7 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
             )}
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleCloseSafely}
               className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
             >
               <X className="h-5 w-5" />

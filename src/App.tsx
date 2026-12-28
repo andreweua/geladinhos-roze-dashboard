@@ -38,6 +38,7 @@ import { LocalMarketAndInvoicesSection } from "@/components/LocalMarketAndInvoic
 import { StockAuditSection } from "@/components/StockAuditSection";
 import { FinanceSection } from "@/components/FinanceSection";
 import { OnlineOrdersSection } from "@/components/OnlineOrdersSection";
+import { PixEntriesCard } from "@/components/PixEntriesCard";
 import { InvoicePriceUpdaterModal } from "@/components/InvoicePriceUpdaterModal";
 import { PointOfSaleModal } from "@/components/PointOfSaleModal";
 import { QuickOperationsModal } from "@/components/QuickOperationsModal";
@@ -93,6 +94,7 @@ import {
 import { checkIsSupabaseConfigured, supabase } from "@/lib/supabase";
 import {
   cancelOrRefundSale,
+  completePendingSale,
   createNewProduct,
   createNewSale,
   deleteProduct,
@@ -727,6 +729,11 @@ export function App() {
     setSnapshot(updated);
   };
 
+  const handleCompletePendingSale = async (vendaId: string) => {
+    const updated = await completePendingSale(vendaId);
+    setSnapshot(updated);
+  };
+
   const handleUpdateStock = async (
     produtoId: string,
     newQty: number,
@@ -1345,6 +1352,14 @@ export function App() {
                         }}
                         onCancelSale={handleCancelSale}
                       />
+
+                      {/* Card de Entradas Pix (PagBank / Ton) + Reabertura de Vendas PDV Pendentes */}
+                      <PixEntriesCard
+                        empresaId={activeCompany.id}
+                        compact
+                        pendingPdvSales={analytics.ultimasVendas.filter((v) => v.status === "pendente")}
+                        onReopenAndCompletePendingSale={handleCompletePendingSale}
+                      />
                     </>
                   ) : (
                     <>
@@ -1457,6 +1472,15 @@ export function App() {
                           setModalOpen(true);
                         }}
                         onCancelSale={handleCancelSale}
+                      />
+
+                      {/* Card de Entradas Pix (PagBank / Ton) na Visão Geral */}
+                      <PixEntriesCard
+                        key={`pix-home-${activeCompany.id}`}
+                        empresaId={activeCompany.id}
+                        compact
+                        pendingPdvSales={analytics.ultimasVendas.filter((v) => v.status === "pendente")}
+                        onReopenAndCompletePendingSale={handleCompletePendingSale}
                       />
                     </>
                   )}
