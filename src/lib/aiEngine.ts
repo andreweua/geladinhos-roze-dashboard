@@ -4,6 +4,12 @@ import { loadCurrentQuotations } from "@/services/quotationService";
 import { loadPesquisasPreco } from "@/services/marketSurveyService";
 import { loadMateriaPrimaCatalog } from "@/services/auditService";
 import { getActiveCompany, getActiveCompanyGeminiConfig } from "@/services/companyService";
+import {
+  buildCouponFooter,
+  buildCouponHeader,
+  COUPON_DIVIDER,
+  DEFAULT_STOREFRONT_URL,
+} from "@/lib/whatsappTemplates";
 import { DashboardDataSnapshot } from "@/types/dashboard";
 
 export interface ProductionRecommendationItem {
@@ -596,7 +602,9 @@ export function computeAiIntelligenceReport(
     const gemFlavor =
       bcgItems.find((b) => b.quadrante === "joia_oculta") || bcgItems[1] || starFlavor;
 
-    const companyUpper = companyNome.toUpperCase();
+    const comboCompany = getActiveCompany();
+    const isTematicoCombo = comboCompany?.cupomConfig?.tipoCupom !== "padrao_comercial";
+    const comboCity = comboCompany?.cidade || "Jaú - SP";
 
     // Combo 1: Giro de Estoque (4 unidades)
     const c1Avulso = Number(
@@ -631,7 +639,23 @@ export function computeAiIntelligenceReport(
       margem_sobre_custo_pct: c1Custo > 0 ? Math.round((c1Lucro / c1Custo) * 100) : 0,
       objetivo_estrategico:
         "Converter estoque pronta-entrega em caixa imediato via Pix sem sacrificar a margem.",
-      mensagem_whatsapp: `✨ *COMBO ESPECIAL DO DIA — ${companyUpper}* ✨\n\nHoje preparamos o *Combo Pronta-Entrega* com desconto especial no Pix:\n✅ 2x *${topStock1.nome}*\n✅ 2x *${topStock2.nome}*\n\nDe ~${formatCurrency(c1Avulso)}~ por apenas *${formatCurrency(c1PrecoCombo)}* as 4 unidades! 🤤✨\n\n📲 Responda *EU QUERO* aqui no WhatsApp para separar o seu antes que acabe!`,
+      mensagem_whatsapp: `${buildCouponHeader({
+        companyName: companyNome,
+        city: comboCity,
+        title: "COMBO ESPECIAL DO DIA • PRONTA-ENTREGA",
+        isTematico: isTematicoCombo,
+      })}
+🍦 *SABORES DO COMBO (4 UN.):*
+  • 2x *${topStock1.nome}*
+  • 2x *${topStock2.nome}*
+${COUPON_DIVIDER}
+💰 De ~${formatCurrency(c1Avulso)}~ por apenas *${formatCurrency(c1PrecoCombo)}* no Pix!
+📲 Responda *EU QUERO* aqui ou garanta direto no site antes que acabe! 🤤✨
+${buildCouponFooter({
+        siteUrl: DEFAULT_STOREFRONT_URL,
+        callToAction: "Peça agora pelo nosso site:",
+        isTematico: isTematicoCombo,
+      })}`,
     });
 
     // Combo 2: Estrela + Joia Oculta (4 unidades)
@@ -676,7 +700,23 @@ export function computeAiIntelligenceReport(
         margem_sobre_custo_pct: c2Custo > 0 ? Math.round((c2Lucro / c2Custo) * 100) : 0,
         objetivo_estrategico:
           "Aumentar o Ticket Médio e fidelizar clientes nos produtos mais lucrativos do cardápio.",
-        mensagem_whatsapp: `✨ *KIT EXPERIÊNCIA PREMIUM — ${companyUpper}* ✨\n\nQue tal aproveitar os nossos destaques do cardápio?\n⭐ 2x *${sProd.nome}*\n⭐ 2x *${gProd.nome}*\n\n🔥 De ~${formatCurrency(c2Avulso)}~ por *${formatCurrency(c2PrecoCombo)}* no pedido direto!\nPeça agora pelo nosso WhatsApp! 🛵💨`,
+        mensagem_whatsapp: `${buildCouponHeader({
+          companyName: companyNome,
+          city: comboCity,
+          title: "KIT EXPERIÊNCIA PREMIUM (4 UN.)",
+          isTematico: isTematicoCombo,
+        })}
+⭐ *DESTAQUES SELECIONADOS:*
+  • 2x *${sProd.nome}*
+  • 2x *${gProd.nome}*
+${COUPON_DIVIDER}
+🔥 De ~${formatCurrency(c2Avulso)}~ por apenas *${formatCurrency(c2PrecoCombo)}* no pedido direto!
+🛵 Peça agora aqui no WhatsApp ou pelo nosso site!
+${buildCouponFooter({
+          siteUrl: DEFAULT_STOREFRONT_URL,
+          callToAction: "Faça seu pedido online em segundos:",
+          isTematico: isTematicoCombo,
+        })}`,
       });
     }
 
@@ -722,7 +762,22 @@ export function computeAiIntelligenceReport(
       lucro_liquido_combo: c3Lucro,
       margem_sobre_custo_pct: c3Custo > 0 ? Math.round((c3Lucro / c3Custo) * 100) : 0,
       objetivo_estrategico: `Garantir ${formatCurrency(c3Lucro)} de lucro líquido em uma única entrega.`,
-      mensagem_whatsapp: `🎉 *BOX FAMÍLIA 6 UNIDADES — ${companyUpper}* 🎉\n\nGaranta o kit completo para a família inteira:\n${boxLines}\n\n💰 De ~${formatCurrency(c3Avulso)}~ por *${formatCurrency(c3PrecoCombo)}*!\nChame aqui e peça já o seu! 💖`,
+      mensagem_whatsapp: `${buildCouponHeader({
+        companyName: companyNome,
+        city: comboCity,
+        title: "BOX FAMÍLIA & FIM DE SEMANA (6 UN.)",
+        isTematico: isTematicoCombo,
+      })}
+🎉 *ITENS DO BOX COMPLETO:*
+${boxLines}
+${COUPON_DIVIDER}
+💰 De ~${formatCurrency(c3Avulso)}~ por apenas *${formatCurrency(c3PrecoCombo)}*!
+💖 Garanta a sobremesa da família inteira hoje!
+${buildCouponFooter({
+        siteUrl: DEFAULT_STOREFRONT_URL,
+        callToAction: "Peça seu Box Família pelo site:",
+        isTematico: isTematicoCombo,
+      })}`,
     });
   }
 

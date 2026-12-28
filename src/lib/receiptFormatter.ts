@@ -298,6 +298,7 @@ Progresso: ${passportGrid}
 ${isFreeTripAvailable ? `\n🎉 *⭐ VIAGEM DOCE GRÁTIS DISPONÍVEL! ⭐*\n_Apresente este bilhete para resgatar seu geladinho cortesia!_\n` : ""}${options.receiptUrl ? `\n📥 *Acesse seu cupom e baixe em PDF a qualquer momento:*\n${options.receiptUrl}\n` : ""}
 ${doubleDivider}
 A cada 10 paradas, ganhe 1 viagem doce! Guarde este bilhete.
+🌐 Peça online: https://www.estacaodaro.com.br
 📱 WhatsApp: ${resolvedCompanyPhone}
 📸 Instagram: ${options.instagram || "@estacaodaro.gourmet"}
 ${divider}

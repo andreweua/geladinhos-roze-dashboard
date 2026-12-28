@@ -30,10 +30,17 @@ import {
   getRegisteredCustomers,
   formatPhoneBr,
   getCustomerLoyaltySummary,
+  getPassaporteGrid,
   syncCustomersWithSupabase,
   updateCustomer,
   deleteCustomer,
 } from "@/services/customerService";
+import {
+  buildCouponFooter,
+  buildCouponHeader,
+  COUPON_DIVIDER,
+  DEFAULT_STOREFRONT_URL,
+} from "@/lib/whatsappTemplates";
 import { Company } from "@/types/multiTenant";
 import { formatCurrency } from "@/lib/utils";
 
@@ -211,7 +218,7 @@ export const CustomersCrmView: React.FC<CustomersCrmViewProps> = ({
     return `Há ${diffMonths} ${diffMonths === 1 ? "mês" : "meses"}`;
   };
 
-  // Gerador de Mensagens do WhatsApp
+  // Gerador de Mensagens do WhatsApp (Organizadas em formato Cupom com Locomotiva + Site Oficial)
   const generateWhatsAppMessage = (
     cust: ClienteRecorrente,
     template: string
@@ -220,30 +227,103 @@ export const CustomersCrmView: React.FC<CustomersCrmViewProps> = ({
     const selos = cust.selos_atuais || 0;
     const faltam = Math.max(0, 10 - selos);
     const favorito = cust.saboresFavoritos?.[0]?.sabor || "Geladinho Gourmet";
+    const isFreeAvailable = (cust.recompensas_disponiveis || 0) > 0 || selos >= 10;
+    const passportGrid = getPassaporteGrid(selos, isFreeAvailable);
+    const cityLabel = activeCompany?.cidade || "Jaú - SP";
 
     if (template === "falta_pouco") {
-      if (isTematico) {
-        return `Olá, *${nome}*! 🚂 Passando para avisar que faltam apenas *${faltam} ${faltam === 1 ? "parada" : "paradas"}* no seu *Passaporte da Estrada Real* para você ganhar sua *Viagem Doce 100% grátis* aqui na *${companyName}*! 🍧✨\n\nQue tal pedir hoje e completar seu passaporte? Temos o seu favorito (*${favorito}*) fresquinho esperando por você! 🛵`;
-      }
-      return `Olá, *${nome}*! 🍧 Passando para avisar que faltam apenas *${faltam} ${faltam === 1 ? "selo" : "selos"}* no seu cartão fidelidade para você resgatar sua *recompensa exclusiva* aqui na *${companyName}*! 🎁✨\n\nQue tal pedir hoje? Temos o seu favorito (*${favorito}*) pronto para entrega! 🛵`;
+      const header = buildCouponHeader({
+        companyName,
+        city: cityLabel,
+        title: isTematico ? "AVISO DE EMBARQUE • PASSAPORTE" : "SEU CARTÃO FIDELIDADE",
+        isTematico,
+      });
+      const footer = buildCouponFooter({
+        siteUrl: DEFAULT_STOREFRONT_URL,
+        callToAction: "Peça agora direto pelo nosso site:",
+        isTematico,
+      });
+
+      return `${header}
+👤 *${termoCliente}:* ${nome}
+🍦 *Sabor Favorito:* ${favorito}
+🎫 *${termoPassaporte}:* ${selos}/10 ${termoSelos.toLowerCase()}
+Progresso: ${passportGrid}
+${COUPON_DIVIDER}
+✨ Faltam apenas *${faltam} ${faltam === 1 ? termoSelo.toLowerCase() : termoSelos.toLowerCase()}* para você ganhar sua *${termoRecompensa} 100% GRÁTIS*!
+
+Que tal aproveitar hoje? O seu favorito (*${favorito}*) está fresquinho esperando por você! 🛵🍧
+${footer}`;
     }
 
     if (template === "cortesia_disponivel") {
-      if (isTematico) {
-        return `Parabéns, *${nome}*! 🎉🚂 Você carimbou as *10 paradas* e tem uma *VIAGEM DOCE GRÁTIS* disponível para resgate na *${companyName}*! 🍧🎁\n\nVenha retirar sua cortesia na estação ou peça junto com o seu próximo delivery que enviamos para você! ✨`;
-      }
-      return `Parabéns, *${nome}*! 🎉🎁 Você completou seus selos de fidelidade e tem uma *CORTESIA EXCLUSIVA* liberada para resgate na *${companyName}*! 🍧✨\n\nVenha retirar ou peça junto com seu delivery de hoje!`;
+      const header = buildCouponHeader({
+        companyName,
+        city: cityLabel,
+        title: isTematico ? "⭐ VIAGEM DOCE GRÁTIS LIBERADA! ⭐" : "🎁 CORTESIA LIBERADA!",
+        isTematico,
+      });
+      const footer = buildCouponFooter({
+        siteUrl: DEFAULT_STOREFRONT_URL,
+        callToAction: "Escolha seu sabor e faça seu pedido no site:",
+        isTematico,
+      });
+
+      return `${header}
+👤 *${termoCliente}:* ${nome}
+🎫 *${termoPassaporte}:* ${passportGrid}
+🎁 *Prêmio:* 1x ${termoRecompensa} (R$ 0,00)
+${COUPON_DIVIDER}
+🎉 *PARABÉNS, ${nome.toUpperCase()}!*
+Você completou suas *10 ${termoSelos.toLowerCase()}* e já tem um geladinho gourmet *100% GRÁTIS* liberado para resgate!
+
+Retire na estação ou peça junto com seu próximo delivery! ✨🍨
+${footer}`;
     }
 
     if (template === "saudade_favorito") {
-      if (isTematico) {
-        return `Olá, *${nome}*! 🚂 Sentimos sua falta aqui na *${companyName}*! Passando para te contar que acabou de sair uma remessa maravilhosa do seu sabor preferido: *${favorito}*! 🍧❤️\n\nSeu passaporte continua com *${selos}/10 paradas* salvas. Deseja que a gente separe seu pedido hoje? 🛵`;
-      }
-      return `Olá, *${nome}*! 🍧 Sentimos sua falta aqui na *${companyName}*! Passando para te avisar que preparamos uma remessa deliciosa do seu sabor favorito: *${favorito}*! ❤️✨\n\nPodemos separar o seu pedido de hoje? 🛵`;
+      const header = buildCouponHeader({
+        companyName,
+        city: cityLabel,
+        title: isTematico ? "CHAMADA DE EMBARQUE • REMESSA NOVA" : "NOVIDADE FRESQUINHA PARA VOCÊ",
+        isTematico,
+      });
+      const footer = buildCouponFooter({
+        siteUrl: DEFAULT_STOREFRONT_URL,
+        callToAction: "Veja os sabores disponíveis e peça no site:",
+        isTematico,
+      });
+
+      return `${header}
+👤 *${termoCliente}:* ${nome}
+❤️ *Seu Favorito:* ${favorito}
+🎫 *${termoPassaporte}:* ${selos}/10 ${termoSelos.toLowerCase()}
+Progresso: ${passportGrid}
+${COUPON_DIVIDER}
+Sentimos a sua falta por aqui! 🍧
+Acabou de sair uma remessa deliciosa e bem cremosa de *${favorito}* pronta para entrega!
+
+Seu passaporte continua salvo esperando o próximo carimbo. Vamos separar o seu pedido hoje? 🛵✨
+${footer}`;
     }
 
-    // Default livre
-    return `Olá, *${nome}*! Tudo bem? Passando para te enviar o cardápio atualizado da *${companyName}*! 🍧✨`;
+    // Default livre (Cardápio)
+    const header = buildCouponHeader({
+      companyName,
+      city: cityLabel,
+      title: "CARDÁPIO DO DIA • PRONTA-ENTREGA",
+      isTematico,
+    });
+    const footer = buildCouponFooter({
+      siteUrl: DEFAULT_STOREFRONT_URL,
+      callToAction: "Confira o cardápio completo e peça online:",
+      isTematico,
+    });
+
+    return `${header}
+👤 *Olá, ${nome}!*
+🍦 Temos sabores fresquinhos e pronta-entrega hoje esperando por você!
+${footer}`;
   };
 
   // Abre conversa no WhatsApp
@@ -788,7 +868,7 @@ export const CustomersCrmView: React.FC<CustomersCrmViewProps> = ({
               </div>
 
               {/* Pré-visualização do Texto */}
-              <div className="rounded-xl border border-border/80 bg-background/80 p-3 text-xs text-foreground/90 font-sans leading-relaxed whitespace-pre-wrap">
+              <div className="max-h-64 overflow-y-auto rounded-xl border border-border/80 bg-background/80 p-3 text-[11px] text-foreground/90 font-mono leading-relaxed whitespace-pre-wrap">
                 {generateWhatsAppMessage(whatsappModalCustomer, selectedTemplate)}
               </div>
             </div>

@@ -45,6 +45,12 @@ import { BRAND_CONFIG, getCustomBrandConfig } from "@/config/brand.config";
 import { formatCurrency, formatNumber, PAYMENT_METHOD_LABELS, parseLocaleNumber } from "@/lib/utils";
 import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
 import { buildDailySaleCode, buildPixOrderDescription, generatePixPayload } from "@/lib/pix";
+import {
+  buildCouponFooter,
+  buildCouponHeader,
+  COUPON_DIVIDER,
+  DEFAULT_STOREFRONT_URL,
+} from "@/lib/whatsappTemplates";
 import { EstoquePorProduto, PaymentMethod, CanalVenda } from "@/types/dashboard";
 import { getLocalSnapshot, NewSalePayload } from "@/services/dataService";
 import { CashShift } from "@/services/cashShiftService";
@@ -531,27 +537,75 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
     }
   };
 
+  const isTematicoPdv = activeCompany?.cupomConfig?.tipoCupom !== "padrao_comercial";
+
   const handleSendWhatsAppOrder = () => {
     const cleanPhone = clienteTelefone.replace(/\D/g, "");
-    const greetingName = clienteNome.trim() ? clienteNome.trim() : "Cliente";
+    const greetingName = clienteNome.trim() ? clienteNome.trim() : "Passageiro(a)";
 
     const itemsSummary = selectedItems
       .map(
         (i) =>
-          `• ${i.qtdSelecionada}x *${i.nome}* (${formatCurrency(i.preco_venda)}/un) = ${formatCurrency(
+          `  • *${i.qtdSelecionada}x ${i.nome}*\n    (${formatCurrency(i.preco_venda)} un.) -> *${formatCurrency(
             i.qtdSelecionada * i.preco_venda
-          )}`
+          )}*`
       )
       .join("\n");
 
-    const message = `🍧 *${effectiveMerchantName.toUpperCase()} — NOVO PEDIDO* 🍧\n\n🧾 *Código da Venda:* ${dailyOrderCodeInfo.orderCode}\nOlá, *${greetingName}*! Seu pedido foi registrado com sucesso:\n\n${itemsSummary}\n\n💰 *Total do Pedido: ${formatCurrency(
-      totalVenda
-    )}*\n💳 Forma de Pagamento: *Pix (Padrão Banco Central)*\n🆔 Identificador (txid): \`${activeTxId}\`\n\n🔑 *Pix Copia e Cola:*\n\`\`\`\n${activePixPayload}\n\`\`\`\n\nChave Pix Direta: *${effectivePixKey}* (${effectiveMerchantName})\n\nAssim que você efetuar o pagamento, envie o comprovante aqui para separarmos o seu pedido na hora! 🛵✨`;
+    const header = buildCouponHeader({
+      companyName: effectiveMerchantName,
+      city: activeCompany?.cidade,
+      title: `PEDIDO ${dailyOrderCodeInfo.orderCode}`,
+      isTematico: isTematicoPdv,
+    });
+
+    const footer = buildCouponFooter({
+      siteUrl: DEFAULT_STOREFRONT_URL,
+      callToAction: "Próximo pedido mais rápido pelo site:",
+      isTematico: isTematicoPdv,
+    });
+
+    const message = `${header}
+👤 *Cliente:* ${greetingName}
+${COUPON_DIVIDER}
+🍦 *ITENS DO PEDIDO:*
+${itemsSummary}
+${COUPON_DIVIDER}
+💰 *TOTAL A PAGAR: ${formatCurrency(totalVenda)}*
+💳 *Pagamento:* Pix (Padrão Banco Central)
+🆔 *Código Pix (txid):* \`${activeTxId}\`
+${COUPON_DIVIDER}
+📲 *COMO PAGAR NO APP DO SEU BANCO:*
+1️⃣ Copie o código *Pix Copia e Cola* abaixo (ou a próxima mensagem com o código puro)
+2️⃣ Abra o app do seu banco → *Pix* → *Pix Copia e Cola*
+3️⃣ Cole o código, confira o valor (*${formatCurrency(totalVenda)}*) e confirme!
+
+🔑 *PIX COPIA E COLA:*
+\`\`\`
+${activePixPayload}
+\`\`\`
+
+🔑 *Chave Pix Direta:* ${effectivePixKey}
+_(Favorecido: ${effectiveMerchantName})_
+
+✅ Assim que pagar, envie o comprovante aqui para separarmos na hora! 🛵✨
+${footer}`;
 
     const targetUrl = cleanPhone
       ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(message)}`
       : `https://wa.me/?text=${encodeURIComponent(message)}`;
 
+    window.open(targetUrl, "_blank");
+  };
+
+  // Envia uma 2ª mensagem contendo APENAS o código Pix Copia e Cola puro
+  // Assim o cliente segura a mensagem no WhatsApp, copia em 1 toque e cola direto no app do banco!
+  const handleSendWhatsAppPixOnly = () => {
+    if (!activePixPayload) return;
+    const cleanPhone = clienteTelefone.replace(/\D/g, "");
+    const targetUrl = cleanPhone
+      ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(activePixPayload)}`
+      : `https://wa.me/?text=${encodeURIComponent(activePixPayload)}`;
     window.open(targetUrl, "_blank");
   };
 
@@ -1740,8 +1794,43 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
                         </p>
                       </div>
 
+                      {/* Caixa visível do Código Pix Copia e Cola (selecionável e copiável com 1 toque) */}
+                      {activePixPayload && (
+                        <div className="rounded-xl border border-primary/25 bg-card p-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                              Código Pix Copia e Cola (Para colar no app do banco)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={handleCopyPix}
+                              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary hover:bg-primary/20 transition-colors"
+                            >
+                              {copiedPix ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  <span className="text-emerald-600">Copiado!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  <span>Copiar</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            readOnly
+                            value={activePixPayload}
+                            onFocus={(e) => e.currentTarget.select()}
+                            className="w-full rounded-lg border border-border/70 bg-secondary/50 px-2.5 py-1.5 font-mono text-[10px] text-foreground select-all focus:border-primary focus:outline-none"
+                          />
+                        </div>
+                      )}
+
                       {/* Action buttons */}
-                      <div className="flex flex-col gap-2 sm:flex-row">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         <button
                           type="button"
                           onClick={handleCopyPix}
@@ -1766,9 +1855,23 @@ export const PointOfSaleModal: React.FC<PointOfSaleModalProps> = ({
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition-colors"
                         >
                           <Send className="h-4 w-4" />
-                          <span>Enviar pelo WhatsApp</span>
+                          <span>Enviar Pedido + Pix (WhatsApp)</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleSendWhatsAppPixOnly}
+                          disabled={!activePixPayload}
+                          title="Envia uma mensagem só com o código Pix puro para o cliente copiar em 1 toque no WhatsApp e colar no app do banco"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-40 transition-opacity"
+                        >
+                          <QrCode className="h-4 w-4" />
+                          <span>Enviar Só Código Pix (1 Toque p/ Banco)</span>
                         </button>
                       </div>
+                      <p className="text-[10px] text-muted-foreground leading-relaxed">
+                        💡 <strong>Dica:</strong> Envie primeiro o <em>Pedido + Pix</em> e depois clique em <em>Enviar Só Código Pix</em> — assim o cliente segura a 2ª mensagem no WhatsApp, copia o código puro em 1 toque e cola direto no app do banco.
+                      </p>
 
                       {/* Aviso de segurança: Comprovante/Bilhete PDF oficial somente após finalizar a venda */}
                       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200 flex items-center gap-2">

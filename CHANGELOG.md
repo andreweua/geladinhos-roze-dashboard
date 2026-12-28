@@ -7,6 +7,21 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.13.1] - 2026-12-28
+
+### Melhorado (Pix Fácil de Copiar no PDV + Gatilhos de Compra em Formato Cupom com Locomotiva & Site Oficial)
+- **Templates Padronizados em Formato Cupom (`src/lib/whatsappTemplates.ts`)**:
+  - Criado cabeçalho temático em formato cupom com ilustração da locomotiva da Estação da Rô (alinhada em bloco monoespaçado para WhatsApp mobile) e rodapé com link clicável `https://www.estacaodaro.com.br`.
+- **PDV — Envio & Cópia Facilitada do Pix (`src/components/PointOfSaleModal.tsx`)**:
+  - Adicionada caixa visível e selecionável com o código **Pix Copia e Cola** e botão de cópia rápida em 1 toque.
+  - Mensagem de **Enviar Pedido + Pix (WhatsApp)** reorganizada em formato cupom com locomotiva, passo a passo para pagar no app do banco e link `www.estacaodaro.com.br`.
+  - Novo botão **Enviar Só Código Pix (1 Toque p/ Banco)** que envia uma 2ª mensagem contendo exclusivamente o código Pix puro para o cliente copiar em 1 toque no WhatsApp e colar direto no app do banco.
+- **Gatilhos de Vendas CRM & Combos IA (`src/components/CustomersCrmView.tsx`, `src/lib/aiEngine.ts`, `src/lib/receiptFormatter.ts`)**:
+  - Todos os gatilhos do CRM (*Faltam Poucos Selos*, *Cortesia Liberada*, *Saudades & Sabor Favorito* e *Cardápio*) e os 3 Combos Inteligentes da IA agora saem organizados em formato cupom com a locomotiva, barra de progresso do Passaporte e link `https://www.estacaodaro.com.br`.
+- Versão `v3.13.1` (Build `2026122802`, Android `versionCode 88`).
+
+---
+
 ## [3.13.0] - 2026-12-28
 
 ### Adicionado (Histórico Permanente de Entradas Pix + Vinculação Direta & Reabertura de Venda PDV com QR Code Abandonado)
