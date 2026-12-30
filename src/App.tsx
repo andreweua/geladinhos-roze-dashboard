@@ -1716,25 +1716,38 @@ export function App() {
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleHardReload}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-primary/20 hover:text-primary transition-all cursor-pointer shadow-xs"
-                  title="Atualizar Aplicativo via OTA (Over-The-Air) forçando limpeza de cache"
-                >
-                  <RefreshCw className="h-2.5 w-2.5" />
-                  <span>OTA Atualizar</span>
-                </button>
+                {!Capacitor.isNativePlatform() && (
+                  <button
+                    type="button"
+                    onClick={handleHardReload}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-primary/20 hover:text-primary transition-all cursor-pointer shadow-xs"
+                    title="Atualizar Aplicativo via OTA (Over-The-Air) forçando limpeza de cache"
+                  >
+                    <RefreshCw className="h-2.5 w-2.5" />
+                    <span>Atualizar PWA</span>
+                  </button>
+                )}
+
+                {!Capacitor.isNativePlatform() && (
+                  <a
+                    href={getOfficialApkDownloadUrl()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer shadow-xs"
+                    title="Baixar arquivo APK oficial atualizado para Android"
+                  >
+                    <Download className="h-2.5 w-2.5" />
+                    <span>Baixar APK Android (v{BRAND_CONFIG.appVersion})</span>
+                  </a>
+                )}
 
                 <a
-                  href={getOfficialApkDownloadUrl()}
+                  href="./privacy-policy.html"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer shadow-xs"
-                  title="Baixar arquivo APK oficial atualizado para Android"
+                  className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-background/60 px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  <Download className="h-2.5 w-2.5" />
-                  <span>Baixar APK Android (v{BRAND_CONFIG.appVersion})</span>
+                  <span>Política de Privacidade</span>
                 </a>
               </div>
             </div>
@@ -1753,8 +1766,8 @@ export function App() {
                 Ambiente:{" "}
                 <strong className="text-primary font-bold">
                   {Capacitor.isNativePlatform()
-                    ? `Android Nativo (versionCode ${BRAND_CONFIG.androidVersionCode})`
-                    : "PWA Web App (Navegador/Instalado)"}
+                    ? `Android Nativo (cód. ${BRAND_CONFIG.androidVersionCode})`
+                    : "PWA Web App"}
                 </strong>
               </span>
             </div>

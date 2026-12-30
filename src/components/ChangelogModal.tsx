@@ -18,6 +18,7 @@ import {
   Download,
   ExternalLink,
 } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 import { Button, Badge } from "@/components/ui/primitives";
 import { BRAND_CONFIG } from "@/config/brand.config";
 import {
@@ -98,56 +99,75 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({
 
         {/* Body Content */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
-          {/* Central de Atualização & Download Direto do APK Android */}
-          <div className="rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/10 p-4 shadow-sm space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Smartphone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <span className="text-xs sm:text-sm font-black text-foreground">
-                  Atualização & Download do Aplicativo Android (APK)
+          {/* Central de Atualização (APK exibido apenas na Web/PWA; no Android Play Store é gerenciado pela loja) */}
+          {Capacitor.isNativePlatform() ? (
+            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 shadow-sm space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-xs sm:text-sm font-black text-foreground">
+                    Aplicativo Android Oficial (Google Play)
+                  </span>
+                </div>
+                <span className="rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-[10px] font-bold">
+                  Versão Instalada: v{BRAND_CONFIG.appVersion} (cód. {BRAND_CONFIG.androidVersionCode})
                 </span>
               </div>
-              {otaInfo?.hasUpdate ? (
-                <span className="rounded-full bg-rose-500 text-white px-2.5 py-0.5 text-[10px] font-black animate-pulse">
-                  NOVA VERSÃO DISPONÍVEL: v{targetVer}
-                </span>
-              ) : (
-                <span className="rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-[10px] font-bold">
-                  Versão Instalada: v{BRAND_CONFIG.appVersion}
-                </span>
-              )}
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                As atualizações do aplicativo Android são distribuídas com segurança diretamente pela Google Play Store, preservando todos os seus dados sincronizados em nuvem.
+              </p>
             </div>
+          ) : (
+            <div className="rounded-2xl border-2 border-emerald-500/50 bg-emerald-500/10 p-4 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-xs sm:text-sm font-black text-foreground">
+                    Atualização & Download do Aplicativo Android (APK)
+                  </span>
+                </div>
+                {otaInfo?.hasUpdate ? (
+                  <span className="rounded-full bg-rose-500 text-white px-2.5 py-0.5 text-[10px] font-black animate-pulse">
+                    NOVA VERSÃO DISPONÍVEL: v{targetVer}
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-[10px] font-bold">
+                    Versão Instalada: v{BRAND_CONFIG.appVersion}
+                  </span>
+                )}
+              </div>
 
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              No Android instalado via APK, para atualizar para a versão mais recente mantendo todos os seus dados salvos, toque no botão abaixo para baixar e instalar o pacote oficial:
-            </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                No Android instalado via APK, para atualizar para a versão mais recente mantendo todos os seus dados salvos, toque no botão abaixo para baixar e instalar o pacote oficial:
+              </p>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <a
-                href={apkUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700 transition-all cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Baixar APK Direto (v{targetVer})</span>
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={apkUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700 transition-all cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Baixar APK Direto (v{targetVer})</span>
+                </a>
 
-              <a
-                href={releasePageUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-secondary transition-all cursor-pointer"
-              >
-                <ExternalLink className="h-3.5 w-3.5 text-primary" />
-                <span>Abrir Página de Releases (GitHub)</span>
-              </a>
+                <a
+                  href={releasePageUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-secondary transition-all cursor-pointer"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-primary" />
+                  <span>Abrir Página de Releases (GitHub)</span>
+                </a>
+              </div>
+
+              <div className="rounded-lg bg-background/80 border border-border/60 px-2.5 py-1.5 text-[10px] font-mono text-muted-foreground break-all">
+                Link Direto: <a href={apkUrl} target="_blank" rel="noreferrer" className="text-primary underline font-bold">{apkUrl}</a>
+              </div>
             </div>
-
-            <div className="rounded-lg bg-background/80 border border-border/60 px-2.5 py-1.5 text-[10px] font-mono text-muted-foreground break-all">
-              Link Direto: <a href={apkUrl} target="_blank" rel="noreferrer" className="text-primary underline font-bold">{apkUrl}</a>
-            </div>
-          </div>
+          )}
 
           {/* Active Version Highlight: v3.6.5 */}
           <div className="rounded-2xl border-2 border-primary/50 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-4 sm:p-5 shadow-md">

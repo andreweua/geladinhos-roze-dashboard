@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.14.0] - 2026-12-29
+
+### Corrigido & Preparado para Google Play Store (Padronização de Rodapés + Build Oficial AAB/APK)
+- **Conformidade Google Play Store & Rodapé Unificado (`src/App.tsx`, `src/components/ChangelogModal.tsx`)**:
+  - Removidos botões de download externo de APK e OTA dentro do aplicativo Android Nativo (`Capacitor.isNativePlatform()`), mantendo-os exclusivos para a versão Web/PWA (requisito obrigatório das políticas do Google Play).
+  - Adicionado link direto para **Política de Privacidade** no rodapé do app e do PWA.
+  - Sincronizado `androidVersionCode` (`90`), `versionName` (`3.14.0`) e `buildNumber` (`2026122901`) em todo o ecossistema (`brand.config.ts`, `package.json`, `version.json`, `build.gradle`, `estacao-da-ro.html` e `PereiraLabsMasterModal.tsx`).
+- **Política de Privacidade LGPD / Google Play (`public/privacy-policy.html`)**:
+  - Atualizada com seção de **Exclusão de Conta e Dados (LGPD / Google Play)**, canais de contato do controlador e assinatura institucional completa **PereiraLabs - Divisão de Tecnologia e IA | Louzada & Pereira - Soluções Digitais**.
+- Versão `v3.14.0` (Build `2026122901`, Android `versionCode 90`).
+
+---
+
 ## [3.13.2] - 2026-12-28
 
 ### Melhorado (Seleção Múltipla & Impressão no Comprovante + Links Clicáveis no Rodapé)

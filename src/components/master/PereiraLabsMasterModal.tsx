@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { BRAND_CONFIG } from "@/config/brand.config";
 import { purgeCompanyEverywhere } from "@/services/purgeService";
 import {
   X,
@@ -1882,7 +1883,7 @@ END $$;`;
         {/* Modal Footer */}
         <div className="border-t border-border px-6 py-3.5 bg-secondary/30 flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            PereiraLabs Multi-Tenant SaaS • Versão 3.2.0
+            PereiraLabs Multi-Tenant SaaS • Versão {BRAND_CONFIG.appVersion}
           </span>
           <Button variant="outline" size="sm" onClick={onClose} className="text-xs">
             Fechar Painel
