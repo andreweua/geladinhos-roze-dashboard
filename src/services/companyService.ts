@@ -361,11 +361,13 @@ export function activateCompany(companyId: string): Company | null {
 export function isPereiraLabsMaster(user: { email?: string; id?: string } | null | undefined): boolean {
   if (!user) return false;
   const email = (user.email || "").toLowerCase().trim();
+  // Lista explícita de contas Master (nunca libera wildcards como *@pereiralabs.com.br,
+  // garantindo que contas de demonstração/revisão como google@pereiralabs.com.br não acessem o Painel Master)
   return (
     email === "andreweua@gmail.com" ||
     email === "admin@pereiralabs.com.br" ||
     email === "comercial@pereiralabs.com.br" ||
-    email.endsWith("@pereiralabs.com.br") ||
+    email === "master@pereiralabs.com.br" ||
     user.id === "usr-super-admin-andrew"
   );
 }

@@ -7,6 +7,16 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.14.1] - 2026-12-30
+
+### Corrigido (Segurança — Restrição Estrita do Painel Master)
+- **Bloqueio do Painel Master para contas não-master (`src/services/companyService.ts`)**:
+  - Removido o wildcard `email.endsWith("@pereiralabs.com.br")` de `isPereiraLabsMaster`, restringindo o Painel Master exclusivamente à lista explícita de administradores master autorizados (`andreweua@gmail.com`, `admin@pereiralabs.com.br`, `comercial@pereiralabs.com.br`, `master@pereiralabs.com.br`).
+  - Contas de revisão/demonstração (como `google@pereiralabs.com.br`) agora ficam estritamente isoladas na sua própria empresa, sem acesso ao Painel Master nem troca de empresas.
+- Versão `v3.14.1` (Build `2026123001`, Android `versionCode 91`).
+
+---
+
 ## [3.14.0] - 2026-12-29
 
 ### Corrigido & Preparado para Google Play Store (Padronização de Rodapés + Build Oficial AAB/APK)
