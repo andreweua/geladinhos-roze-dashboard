@@ -83,6 +83,46 @@ export interface CashShift {
   fechamento?: CashShiftFechamento;
 }
 
+export const RECOMMENDED_CASH_SHIFT_HOURS = 8;
+export const MAX_CASH_SHIFT_HOURS = 24;
+
+export interface ShiftDurationStatus {
+  hoursElapsed: number;
+  minutesElapsed: number;
+  elapsedLabel: string;
+  remainingHours: number;
+  isOverRecommended8h: boolean;
+  isExpired24h: boolean;
+  expiresAtIso: string;
+}
+
+/**
+ * Calcula o tempo decorrido do turno de caixa aberto.
+ * Regra operacional: turno médio de 8h, com limite máximo obrigatório de 24h.
+ */
+export function getShiftDurationStatus(shift: CashShift | null | undefined): ShiftDurationStatus | null {
+  if (!shift || shift.status !== "aberto") return null;
+  const startMs = new Date(shift.dataAbertura).getTime();
+  if (Number.isNaN(startMs)) return null;
+
+  const diffMs = Math.max(0, Date.now() - startMs);
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const hoursElapsed = Math.floor(totalMinutes / 60);
+  const minutesElapsed = totalMinutes % 60;
+  const remainingHours = Math.max(0, Number(((MAX_CASH_SHIFT_HOURS * 60 - totalMinutes) / 60).toFixed(1)));
+  const expiresAtIso = new Date(startMs + MAX_CASH_SHIFT_HOURS * 3600 * 1000).toISOString();
+
+  return {
+    hoursElapsed,
+    minutesElapsed,
+    elapsedLabel: `${hoursElapsed}h ${String(minutesElapsed).padStart(2, "0")}min`,
+    remainingHours,
+    isOverRecommended8h: totalMinutes >= RECOMMENDED_CASH_SHIFT_HOURS * 60,
+    isExpired24h: totalMinutes >= MAX_CASH_SHIFT_HOURS * 60,
+    expiresAtIso,
+  };
+}
+
 // Obter turno de caixa atualmente aberto (estritamente isolado por empresa)
 export function getCurrentShift(empresaId?: string): CashShift | null {
   const compId = empresaId || getActiveCompanyId();

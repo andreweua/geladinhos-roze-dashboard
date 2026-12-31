@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.1] - 2026-12-31
+
+### Adicionado (Limite Máximo de 24h no Turno de Caixa + Relatório Mensal & Relatório Detalhado de Vendas)
+- **Turno de Caixa com Limite Máximo de 24h (`src/services/cashShiftService.ts`, `src/components/cash/CashShiftModal.tsx`, `src/components/PointOfSaleModal.tsx`)**:
+  - Regra operacional com média recomendada de **8h** e limite máximo obrigatório de **24h** por turno.
+  - Exibe tempo decorrido e tempo restante no modal de caixa (alerta amarelo após 8h e bloqueio vermelho ao atingir 24h), impedindo novas vendas no PDV até fechar o turno expirado e abrir um novo.
+- **Nova Aba `Relatórios de Vendas` no Financeiro (`src/lib/salesReportExporter.ts`, `src/components/SalesReportsPanel.tsx`, `src/components/FinanceSection.tsx`)**:
+  - **Relatório Mensal das Vendas (`YYYY-MM`):** Faturamento Bruto, Pedidos, Unidades, Lucro Estimado, Ticket Médio, Estornos, Cortesias (10+1), Formas de Pagamento, Canais, Ranking de Produtos Mais Vendidos e Evolução Dia a Dia — com download em **PDF A4** e **Excel (`.csv`)**.
+  - **Relatório Detalhado das Vendas:** listagem completa pedido a pedido no período selecionado com busca, filtro de status (*Concluídas, Estornadas, Pendentes, Todas*) e forma de pagamento — com download em **PDF Paisagem** e **Excel (`.csv`)**.
+- Versão `v3.16.1` (Build `2026123103`, Android `versionCode 94`).
+
+---
+
 ## [3.16.0] - 2026-12-31
 
 ### Adicionado (Aba Dedicada Entradas Pix + Meu MEI & API Oficial Receita Federal + UI/UX Financeiro)

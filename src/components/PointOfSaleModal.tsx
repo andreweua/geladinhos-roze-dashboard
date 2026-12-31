@@ -53,7 +53,7 @@ import {
 } from "@/lib/whatsappTemplates";
 import { EstoquePorProduto, PaymentMethod, CanalVenda } from "@/types/dashboard";
 import { getLocalSnapshot, NewSalePayload } from "@/services/dataService";
-import { CashShift } from "@/services/cashShiftService";
+import { CashShift, getShiftDurationStatus, MAX_CASH_SHIFT_HOURS } from "@/services/cashShiftService";
 import {
   searchCustomers,
   buscarCliente,
@@ -677,8 +677,22 @@ ${footer}`;
     }
   };
 
+  const shiftDuration = useMemo(() => getShiftDurationStatus(currentShift), [currentShift, isOpen]);
+  const isShiftExpired = Boolean(shiftDuration?.isExpired24h);
+
   const handleConfirmAndFinalizeSale = async () => {
     if (isCartEmpty || isSubmitting) return;
+
+    if (isShiftExpired) {
+      alert(
+        `Caixa aberto há mais de ${MAX_CASH_SHIFT_HOURS} horas (${shiftDuration?.elapsedLabel}). Feche o turno atual e abra um novo caixa para continuar vendendo.`
+      );
+      if (onOpenCashShift) {
+        onClose();
+        onOpenCashShift();
+      }
+      return;
+    }
 
     // Trava de segurança: impede vender sem estoque se empresa não permitir estoque negativo
     if (!allowNegativeStock && hasStockViolation) {
@@ -2017,17 +2031,25 @@ ${footer}`;
               </button>
             )}
 
-            {!currentShift ? (
+            {!currentShift || isShiftExpired ? (
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   if (onOpenCashShift) onOpenCashShift();
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors"
+                className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors ${
+                  isShiftExpired
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-amber-600 hover:bg-amber-700"
+                }`}
               >
                 <Lock className="h-4 w-4" />
-                <span>Caixa Fechado — Abrir Caixa para Vender</span>
+                <span>
+                  {isShiftExpired
+                    ? `Caixa Expirado (+${MAX_CASH_SHIFT_HOURS}h) — Fechar Turno Atual`
+                    : "Caixa Fechado — Abrir Caixa para Vender"}
+                </span>
               </button>
             ) : step === "cart" ? (
               <button

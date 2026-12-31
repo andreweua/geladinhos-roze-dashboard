@@ -28,6 +28,7 @@ import {
   HelpCircle,
   PiggyBank,
   ClipboardCheck,
+  BarChart3,
 } from "lucide-react";
 import {
   addOrUpdateLancamento,
@@ -70,6 +71,7 @@ import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitl
 import { LocaleCurrencyInput } from "@/components/ui/LocaleInputs";
 import { PixEntriesCard } from "@/components/PixEntriesCard";
 import { MeiAreaPanel } from "@/components/MeiAreaPanel";
+import { SalesReportsPanel } from "@/components/SalesReportsPanel";
 
 interface FinanceSectionProps {
   empresaId: string;
@@ -94,7 +96,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
   currentShift,
   onOpenCashShift,
 }) => {
-  const [subTab, setSubTab] = useState<"lancamentos" | "dre" | "dfc" | "pix" | "mei">("lancamentos");
+  const [subTab, setSubTab] = useState<"lancamentos" | "dre" | "dfc" | "vendas" | "pix" | "mei">("lancamentos");
   const [lancamentos, setLancamentos] = useState<LancamentoFinanceiro[]>(() =>
     loadLancamentosFinanceiros(empresaId)
   );
@@ -593,6 +595,19 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
         >
           <TrendingUp className="h-4 w-4" />
           <span>DFC &amp; Recebíveis</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab("vendas")}
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
+            subTab === "vendas"
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+          }`}
+        >
+          <BarChart3 className="h-4 w-4" />
+          <span>Relatórios de Vendas</span>
         </button>
 
         <button
@@ -1321,7 +1336,20 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
         </div>
       )}
 
-      {/* SUB-ABA 4: ENTRADAS PIX CAPTURADAS (PAGBANK / TON) */}
+      {/* SUB-ABA 4: RELATÓRIOS DE VENDAS (MENSAL + DETALHADO) */}
+      {subTab === "vendas" && (
+        <SalesReportsPanel
+          empresaId={empresaId}
+          empresaNome={empresaNome}
+          defaultYearMonth={activeYearMonth}
+          periodStartYmd={periodStartYmd}
+          periodEndYmd={periodEndYmd}
+          periodLabel={periodLabel}
+          onToast={showToast}
+        />
+      )}
+
+      {/* SUB-ABA 5: ENTRADAS PIX CAPTURADAS (PAGBANK / TON) */}
       {subTab === "pix" && <PixEntriesCard empresaId={empresaId} />}
 
       {/* SUB-ABA 5: MEU MEI & API OFICIAL (BLOCOS A–E) */}

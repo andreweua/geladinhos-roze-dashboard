@@ -23,6 +23,9 @@ import {
   closeCashShift,
   formatShiftClosingReport,
   syncCashShiftsWithSupabase,
+  getShiftDurationStatus,
+  MAX_CASH_SHIFT_HOURS,
+  RECOMMENDED_CASH_SHIFT_HOURS,
 } from "@/services/cashShiftService";
 import { VendaDetalhada } from "@/types/dashboard";
 
@@ -69,6 +72,8 @@ export const CashShiftModal: React.FC<CashShiftModalProps> = ({
   }, [isOpen, empresaId]);
 
   if (!isOpen) return null;
+
+  const shiftDuration = getShiftDurationStatus(currentShift);
 
   // Cálculos do turno aberto
   const shiftStartTime = currentShift
@@ -175,6 +180,36 @@ export const CashShiftModal: React.FC<CashShiftModalProps> = ({
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
+          {!closedShiftResult && isOpening && (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+              <span>
+                <strong>Regra de Turno:</strong> duração média recomendada de <strong>{RECOMMENDED_CASH_SHIFT_HOURS}h</strong> e limite máximo de <strong>{MAX_CASH_SHIFT_HOURS}h</strong>. Após {MAX_CASH_SHIFT_HOURS}h aberto, o sistema solicita o fechamento antes de novas vendas.
+              </span>
+            </div>
+          )}
+
+          {!closedShiftResult && !isOpening && shiftDuration && (
+            <div
+              className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-start gap-2 ${
+                shiftDuration.isExpired24h
+                  ? "border-rose-500/50 bg-rose-500/15 text-rose-800 dark:text-rose-200 font-bold"
+                  : shiftDuration.isOverRecommended8h
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                  : "border-border bg-secondary/40 text-muted-foreground"
+              }`}
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>
+                {shiftDuration.isExpired24h
+                  ? `Limite máximo de ${MAX_CASH_SHIFT_HOURS}h atingido! Este caixa está aberto há ${shiftDuration.elapsedLabel}. Feche este turno agora para abrir um novo caixa e voltar a vender.`
+                  : shiftDuration.isOverRecommended8h
+                  ? `Turno aberto há ${shiftDuration.elapsedLabel} (acima da média de ${RECOMMENDED_CASH_SHIFT_HOURS}h). Restam ${shiftDuration.remainingHours}h antes do bloqueio automático de ${MAX_CASH_SHIFT_HOURS}h.`
+                  : `Turno aberto há ${shiftDuration.elapsedLabel} • Limite máximo: ${MAX_CASH_SHIFT_HOURS}h (restam ${shiftDuration.remainingHours}h).`}
+              </span>
+            </div>
+          )}
+
           {closedShiftResult ? (
             /* Tela de Resultado do Fechamento */
             <div className="space-y-5 text-center">
