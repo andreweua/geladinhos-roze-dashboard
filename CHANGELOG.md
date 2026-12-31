@@ -7,6 +7,22 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.15.0] - 2026-12-31
+
+### Adicionado (Evolução Contábil NBC TG 1000, Área MEI Completa, Fechamento do Contador & Separação de Contas)
+- **Fase 1 — DRE NBC TG 1000 (Competência) vs. DFC (Caixa) (`src/services/financeService.ts`, `src/components/FinanceSection.tsx`, `src/types/multiTenant.ts`)**:
+  - Reestruturada a DRE na ordem contábil oficial: Receita Bruta → Deduções (DAS Simples % sobre Receita Bruta quando Simples Nacional; taxas nunca reduzem base tributária) → Receita Líquida → CMV/CPV → **Lucro Bruto** → Despesas Variáveis Comerciais (Taxas Maquininha/Delivery) → **Margem de Contribuição** → Despesas Fixas (com linhas próprias para **Pró-labore**, **DAS-MEI**, **Bonificações/Cortesias 10+1** e **Perdas/Quebras**) → **Lucro Líquido do Exercício**.
+  - Separação rigorosa entre **Pró-labore** (entra na DRE) e **Distribuição de Lucros** (não entra na DRE, apenas DFC Financiamento & Sócios).
+  - Adicionados seletor de período próprio por mês no Financeiro, busca por texto, filtro por categoria/conta financeira e gerador em 1 clique de **recorrências mensais**.
+- **Fase 2 — Área MEI & Fechamento Mensal do Contador (`src/lib/accountingExporter.ts`, `src/components/FinanceSection.tsx`)**:
+  - Nova aba **Área MEI & Fiscal** com termômetro do limite anual (`R$ 81.000/ano` ou proporcional à data de abertura) e alertas automáticos em `70%`, `85%`, `100%` e `120%` (`R$ 97.200`), **Relatório Mensal das Receitas Brutas (Anexo X CGSN nº 140/2018)** em PDF, controle do **DAS-MEI (dia 20)** e resumo anual **DASN-SIMEI**.
+  - Barra **Fechamento do Contador** gerando **PDF Contábil (DRE + DFC + Anexo X MEI)**, **Planilha Excel `.csv`** (14 colunas oficiais) e **Extrato Bancário `.ofx`** (exclusivo de movimentações pagas na `CONTA_BANCARIA`).
+- **Fase 3 — Separação de Contas Financeiras (`CAIXA_FISICO`, `CONTA_BANCARIA`, `ADQUIRENTE`)**:
+  - DFC agora discrimina separadamente os saldos de **Caixa Físico (Gaveta)**, **Conta Bancária (Pix/Banco)** e **Adquirente (A Receber Cartões)** além do saldo consolidado.
+- Versão `v3.15.0` (Build `2026123101`, Android `versionCode 92`).
+
+---
+
 ## [3.14.1] - 2026-12-30
 
 ### Corrigido (Segurança — Restrição Estrita do Painel Master)

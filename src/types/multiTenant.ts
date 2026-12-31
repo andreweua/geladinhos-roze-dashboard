@@ -65,6 +65,7 @@ export const THEME_COLOR_PALETTES: Record<ThemeColorOption, CompanyThemeConfig> 
 
 export type SubscriptionStatus = "ativo" | "bloqueado" | "cortesia";
 export type CompanyLifecycleStatus = "ativa" | "suspensa" | "excluida";
+export type RegimeTributario = "MEI" | "SIMPLES_NACIONAL" | "OUTRO";
 
 export interface Company {
   id: string;
@@ -92,6 +93,12 @@ export interface Company {
   geminiModel?: string; // Modelo de IA preferencial (ex: gemini-2.5-flash, gemini-3-flash-preview)
   cupomConfig?: CompanyReceiptConfig; // Textos e estilo do Cupom / Bilhete de Embarque
   plataformasDelivery?: string[]; // Opções ativas de delivery cadastradas pela empresa (ex: "iFood", "AiQFome", "Delivery Próprio", "WhatsApp")
+  // Configuração Fiscal & Contábil (NBC TG 1000 / MEI / Simples Nacional)
+  regimeTributario?: RegimeTributario; // Padrão: "MEI"
+  cnpj?: string;
+  aliquotaSimplesPct?: number; // Alíquota efetiva do Simples Nacional (%) sobre Receita Bruta
+  dataAberturaMei?: string; // YYYY-MM-DD para cálculo proporcional do teto anual MEI
+  valorDasMei?: number; // Valor mensal fixo do DAS-MEI (padrão R$ 76,90)
 }
 
 export type TipoCupom = "tematico_embarque" | "padrao_comercial";
