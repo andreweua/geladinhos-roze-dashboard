@@ -31,7 +31,9 @@ interface MeiAreaPanelProps {
   fiscalConfig: CompanyFiscalConfig;
   meiSummary: MeiAnnualSummary;
   onSaveFiscalConfig: (next: CompanyFiscalConfig) => void;
-  onRegisterDasPayment: (item: DasMesItem) => void;
+  onRegisterDasPayment: (item: DasMesItem, customValue?: number) => void;
+  onUndoDasPayment: (item: DasMesItem) => void;
+  onEditDasValue: (item: DasMesItem, newValue: number) => void;
   onToast: (msg: string) => void;
 }
 
@@ -42,11 +44,15 @@ export const MeiAreaPanel: React.FC<MeiAreaPanelProps> = ({
   meiSummary,
   onSaveFiscalConfig,
   onRegisterDasPayment,
+  onUndoDasPayment,
+  onEditDasValue,
   onToast,
 }) => {
   const [draft, setDraft] = useState<CompanyFiscalConfig>(fiscalConfig);
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [lookupInfo, setLookupInfo] = useState<string | null>(null);
+  const [editingDasComp, setEditingDasComp] = useState<string | null>(null);
+  const [editingDasVal, setEditingDasVal] = useState<number>(0);
 
   React.useEffect(() => {
     setDraft(fiscalConfig);
@@ -322,18 +328,73 @@ export const MeiAreaPanel: React.FC<MeiAreaPanelProps> = ({
                   <div className="text-[11px] font-mono">
                     Venc: 20/{String(m.mes).padStart(2, "0")} • {formatCurrency(m.valor)}
                   </div>
-                  {m.status !== "pago" ? (
-                    <button
-                      type="button"
-                      onClick={() => onRegisterDasPayment(m)}
-                      className="w-full rounded-lg bg-background/90 border border-current/25 py-1 text-[10px] font-bold hover:opacity-85 transition-opacity"
-                    >
-                      Registrar Pagamento
-                    </button>
+                  {editingDasComp === m.competencia ? (
+                    <div className="space-y-1.5">
+                      <LocaleCurrencyInput
+                        value={editingDasVal}
+                        onValueChange={(num) => setEditingDasVal(num ?? 0)}
+                        className="w-full rounded-md border border-input bg-background px-2 py-1 text-[11px] font-bold text-foreground"
+                      />
+                      <div className="grid grid-cols-2 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingDasVal > 0) onEditDasValue(m, editingDasVal);
+                            setEditingDasComp(null);
+                          }}
+                          className="rounded-md bg-emerald-600 text-white py-1 text-[10px] font-bold"
+                        >
+                          Salvar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingDasComp(null)}
+                          className="rounded-md bg-secondary text-foreground py-1 text-[10px] font-bold"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  ) : m.status !== "pago" ? (
+                    <div className="space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => onRegisterDasPayment(m)}
+                        className="w-full rounded-lg bg-background/90 border border-current/25 py-1 text-[10px] font-bold hover:opacity-85 transition-opacity"
+                      >
+                        Registrar Pagamento
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingDasComp(m.competencia);
+                          setEditingDasVal(m.valor);
+                        }}
+                        className="w-full rounded-md py-0.5 text-[10px] font-semibold opacity-80 hover:opacity-100 underline"
+                      >
+                        Editar valor
+                      </button>
+                    </div>
                   ) : (
-                    <span className="text-[10px] font-semibold text-center opacity-80">
-                      Baixado na DFC
-                    </span>
+                    <div className="grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingDasComp(m.competencia);
+                          setEditingDasVal(m.valor);
+                        }}
+                        className="rounded-md bg-background/90 border border-current/25 py-1 text-[10px] font-bold hover:opacity-85"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onUndoDasPayment(m)}
+                        className="rounded-md bg-rose-600/15 border border-rose-500/40 text-rose-700 dark:text-rose-300 py-1 text-[10px] font-bold hover:bg-rose-600/25"
+                      >
+                        Desfazer
+                      </button>
+                    </div>
                   )}
                 </div>
               );

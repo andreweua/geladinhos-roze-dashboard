@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.2] - 2026-12-31
+
+### Melhorado (Editar/Desfazer DAS-MEI + Vincular Pix Universal na Aba Entradas Pix + Fórmula Explicativa da Provisão)
+- **Bloco C — Calendário DAS-MEI (`src/components/MeiAreaPanel.tsx`, `src/components/FinanceSection.tsx`)**:
+  - Adicionados botões **Editar** (permite ajustar o valor do DAS de qualquer mês) e **Desfazer** (reverte o pagamento para `Pendente` e estorna da DFC imediatamente).
+- **Aba `Entradas Pix (PagBank / Ton)` (`src/components/PixEntriesCard.tsx`)**:
+  - Agora exibe o seletor **Vincular Pix** em todas as entradas ainda não confirmadas, permitindo vincular diretamente a **Pedidos Online**, **Vendas PDV Pendentes (reabrir e concluir)**, **Vendas Pix Recentes do PDV** ou **Conciliar como Pix Avulso**.
+- **Provisão & Reserva Gerencial (`src/components/FinanceSection.tsx`)**:
+  - Adicionada legenda transparente exibindo a base de cálculo (`Lucro Líquido DRE` → `20% Reserva + 50% Pró-labore + 30% Capital de Giro`).
+- Versão `v3.16.2` (Build `2026123104`, Android `versionCode 95`).
+
+---
+
 ## [3.16.1] - 2026-12-31
 
 ### Adicionado (Limite Máximo de 24h no Turno de Caixa + Relatório Mensal & Relatório Detalhado de Vendas)

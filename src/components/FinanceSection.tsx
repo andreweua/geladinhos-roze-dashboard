@@ -309,7 +309,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
     }
   };
 
-  const handleRegisterDasPayment = (item: DasMesItem) => {
+  const handleRegisterDasPayment = (item: DasMesItem, customValue?: number) => {
     if (item.lancamentoId) {
       setLancamentos(toggleLancamentoPago(item.lancamentoId, empresaId));
       showToast(`DAS-MEI ${item.labelCurto}/${meiSummary.ano} marcado como Pago na DFC!`);
@@ -321,7 +321,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
         grupo_dfc: "operacional",
         categoria: "MEI / Impostos (DAS)",
         descricao: `Guia DAS-MEI — Competência ${item.competencia.split("-").reverse().join("/")}`,
-        valor: item.valor || fiscalConfig.valor_das_mei || 76.9,
+        valor: customValue ?? item.valor ?? fiscalConfig.valor_das_mei ?? 76.9,
         data_vencimento: item.vencimento,
         data_pagamento: todayIso,
         status: "pago",
@@ -334,6 +334,48 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
     );
     setLancamentos(loadLancamentosFinanceiros(empresaId));
     showToast(`Pagamento do DAS-MEI (${item.labelCurto}/${meiSummary.ano}) registrado e baixado na DFC!`);
+  };
+
+  const handleUndoDasPayment = (item: DasMesItem) => {
+    if (!item.lancamentoId) return;
+    if (
+      !window.confirm(
+        `Desfazer o pagamento do DAS-MEI (${item.labelCurto}/${meiSummary.ano})? Ele voltará para Pendente e sairá da DFC.`
+      )
+    ) {
+      return;
+    }
+    setLancamentos(toggleLancamentoPago(item.lancamentoId, empresaId));
+    showToast(`Pagamento do DAS-MEI (${item.labelCurto}/${meiSummary.ano}) desfeito!`);
+  };
+
+  const handleEditDasValue = (item: DasMesItem, newValue: number) => {
+    const existing = item.lancamentoId
+      ? lancamentos.find((l) => l.id === item.lancamentoId)
+      : undefined;
+
+    addOrUpdateLancamento(
+      {
+        id: existing?.id,
+        tipo: "saida",
+        grupo_dfc: "operacional",
+        categoria: "MEI / Impostos (DAS)",
+        descricao:
+          existing?.descricao ||
+          `Guia DAS-MEI — Competência ${item.competencia.split("-").reverse().join("/")}`,
+        valor: newValue,
+        data_vencimento: existing?.data_vencimento || item.vencimento,
+        data_pagamento: existing?.data_pagamento,
+        status: existing?.status || "pendente",
+        forma_pagamento: existing?.forma_pagamento || "Boleto",
+        conta_financeira: existing?.conta_financeira || "CONTA_BANCARIA",
+        recorrente: true,
+        observacoes: existing?.observacoes || "Valor DAS-MEI ajustado na Área MEI",
+      },
+      empresaId
+    );
+    setLancamentos(loadLancamentosFinanceiros(empresaId));
+    showToast(`Valor do DAS-MEI (${item.labelCurto}/${meiSummary.ano}) atualizado para ${formatCurrency(newValue)}!`);
   };
 
   const handleSaveFiscal = (next: CompanyFiscalConfig) => {
@@ -651,6 +693,9 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
                   <PiggyBank className="h-4 w-4" />
                   <span>Provisão &amp; Reserva Gerencial Sugerida ({activeYearMonth.split("-").reverse().join("/")})</span>
                 </div>
+                <p className="text-[10px] text-muted-foreground">
+                  Base: Lucro Líquido DRE de <strong>{formatCurrency(lucroPositivo)}</strong> → 20% Reserva + 50% Pró-labore + 30% Capital de Giro (DAS é o valor fixo mensal configurado).
+                </p>
                 <div className="grid grid-cols-3 gap-2 text-xs">
                   <div className="rounded-lg bg-card border border-border/70 p-2">
                     <span className="text-[10px] text-muted-foreground block">DAS / Impostos</span>
@@ -1352,7 +1397,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
       {/* SUB-ABA 5: ENTRADAS PIX CAPTURADAS (PAGBANK / TON) */}
       {subTab === "pix" && <PixEntriesCard empresaId={empresaId} />}
 
-      {/* SUB-ABA 5: MEU MEI & API OFICIAL (BLOCOS A–E) */}
+      {/* SUB-ABA 6: MEU MEI & API OFICIAL (BLOCOS A–E) */}
       {subTab === "mei" && (
         <MeiAreaPanel
           empresaNome={empresaNome}
@@ -1361,6 +1406,8 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({
           meiSummary={meiSummary}
           onSaveFiscalConfig={handleSaveFiscal}
           onRegisterDasPayment={handleRegisterDasPayment}
+          onUndoDasPayment={handleUndoDasPayment}
+          onEditDasValue={handleEditDasValue}
           onToast={showToast}
         />
       )}

@@ -11,9 +11,14 @@ import {
 import {
   dismissPixNotification,
   fetchAllPixNotifications,
+  fetchOnlineOrders,
+  linkPixNotificationToOrder,
   linkPixNotificationToPdvSale,
+  OnlineOrder,
   PixNotificationItem,
 } from "@/services/onlineOrdersService";
+import { completePendingSale, getLocalSnapshot } from "@/services/dataService";
+import { getCurrentUser } from "@/services/authService";
 import { checkIsSupabaseConfigured, supabase } from "@/lib/supabase";
 import { formatCurrency } from "@/lib/utils";
 import { VendaDetalhada } from "@/types/dashboard";
@@ -34,16 +39,21 @@ export const PixEntriesCard: React.FC<PixEntriesCardProps> = ({
   compact = false,
 }) => {
   const [items, setItems] = useState<PixNotificationItem[]>([]);
+  const [onlineOrders, setOnlineOrders] = useState<OnlineOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<"todos" | "pendente_revisao" | "confirmado">("todos");
-  const [selectedSaleByNotif, setSelectedSaleByNotif] = useState<Record<string, string>>({});
+  const [selectedTargetByNotif, setSelectedTargetByNotif] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
     try {
-      const list = await fetchAllPixNotifications(empresaId, compact ? 15 : 50);
+      const [list, ordersRes] = await Promise.all([
+        fetchAllPixNotifications(empresaId, compact ? 15 : 50),
+        fetchOnlineOrders(empresaId).catch(() => ({ orders: [] as OnlineOrder[] })),
+      ]);
       setItems(list);
+      setOnlineOrders(ordersRes.orders || []);
     } finally {
       setLoading(false);
     }
@@ -88,13 +98,60 @@ export const PixEntriesCard: React.FC<PixEntriesCardProps> = ({
     [items]
   );
 
-  const handleLinkToPendingPdv = async (notif: PixNotificationItem) => {
-    const vendaId = selectedSaleByNotif[notif.id];
-    if (!vendaId || !onReopenAndCompletePendingSale) return;
+  // Combina opções disponíveis para vinculação direta:
+  // 1) Pedidos Online aguardando Pix
+  // 2) Vendas PDV Pendentes (QR Code abandonado)
+  // 3) Últimas vendas Pix concluídas do PDV
+  const localSales = useMemo(() => {
+    const snap = getLocalSnapshot(empresaId);
+    return snap.vendas || [];
+  }, [empresaId, items]);
+
+  const effectivePendingPdvSales = useMemo(() => {
+    if (pendingPdvSales.length > 0) return pendingPdvSales;
+    return localSales.filter((v) => v.status === "pendente" && v.forma_pagamento === "Pix");
+  }, [pendingPdvSales, localSales]);
+
+  const recentConcludedPixSales = useMemo(
+    () =>
+      localSales
+        .filter((v) => v.status !== "cancelada" && v.status !== "pendente" && v.forma_pagamento === "Pix")
+        .sort((a, b) => String(b.data_venda).localeCompare(String(a.data_venda)))
+        .slice(0, 15),
+    [localSales]
+  );
+
+  const openOnlineOrders = useMemo(
+    () =>
+      onlineOrders.filter(
+        (o) => o.status !== "cancelado" && o.status !== "entregue" && !o.pix_confirmado
+      ),
+    [onlineOrders]
+  );
+
+  const handleLinkTarget = async (notif: PixNotificationItem) => {
+    const target = selectedTargetByNotif[notif.id];
+    if (!target) return;
     setBusyId(notif.id);
     try {
-      await linkPixNotificationToPdvSale(notif.id, vendaId, empresaId);
-      await onReopenAndCompletePendingSale(vendaId, notif.id);
+      const [kind, targetId] = target.split("::");
+      const user = getCurrentUser();
+      const operatorName = user?.name || "Operador";
+
+      if (kind === "online") {
+        await linkPixNotificationToOrder(notif.id, targetId, operatorName);
+      } else if (kind === "pending_pdv") {
+        await linkPixNotificationToPdvSale(notif.id, targetId, empresaId);
+        if (onReopenAndCompletePendingSale) {
+          await onReopenAndCompletePendingSale(targetId, notif.id);
+        } else {
+          await completePendingSale(targetId);
+        }
+      } else if (kind === "pdv_sale") {
+        await linkPixNotificationToPdvSale(notif.id, targetId, empresaId);
+      } else if (kind === "manual_ok") {
+        await linkPixNotificationToPdvSale(notif.id, `manual-${Date.now()}`, empresaId);
+      }
       await load();
     } finally {
       setBusyId(null);
@@ -225,36 +282,61 @@ export const PixEntriesCard: React.FC<PixEntriesCardProps> = ({
                     )}
                   </div>
 
-                  {/* Vinculação direta com Venda PDV Pendente (QR Code gerado e abandonado) */}
-                  {n.status_conciliacao !== "confirmado" &&
-                    pendingPdvSales.length > 0 &&
-                    onReopenAndCompletePendingSale && (
-                      <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-border/60">
-                        <select
-                          value={selectedSaleByNotif[n.id] || ""}
-                          onChange={(e) =>
-                            setSelectedSaleByNotif((prev) => ({ ...prev, [n.id]: e.target.value }))
-                          }
-                          className="flex-1 min-w-[200px] rounded-lg border border-input bg-background px-2 py-1 text-[11px]"
-                        >
-                          <option value="">-- Vincular a uma venda PDV pendente (reabrir) --</option>
-                          {pendingPdvSales.map((v) => (
-                            <option key={v.id} value={v.id}>
-                              ⏳ {new Date(v.data_venda).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} • {v.cliente_nome || "Balcão"} • {formatCurrency(v.valor_total)}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          size="sm"
-                          disabled={!selectedSaleByNotif[n.id] || busyId === n.id}
-                          onClick={() => handleLinkToPendingPdv(n)}
-                          className="h-7 gap-1 bg-emerald-600 text-white hover:bg-emerald-700 text-[11px] font-bold"
-                        >
-                          <RotateCcw className="h-3 w-3" />
-                          <span>Reabrir &amp; Vincular Venda</span>
-                        </Button>
-                      </div>
-                    )}
+                  {/* Vinculação direta: Pedido Online, Venda PDV Pendente, Venda Pix do PDV ou Conciliação Avulsa */}
+                  {n.status_conciliacao !== "confirmado" && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-border/60">
+                      <select
+                        value={selectedTargetByNotif[n.id] || ""}
+                        onChange={(e) =>
+                          setSelectedTargetByNotif((prev) => ({ ...prev, [n.id]: e.target.value }))
+                        }
+                        className="flex-1 min-w-[210px] rounded-lg border border-input bg-background px-2 py-1 text-[11px]"
+                      >
+                        <option value="">-- Escolha onde vincular este Pix --</option>
+                        {openOnlineOrders.length > 0 && (
+                          <optgroup label="🌐 Pedidos Online aguardando Pix">
+                            {openOnlineOrders.map((o) => (
+                              <option key={o.id} value={`online::${o.id}`}>
+                                Pedido {o.codigo} • {o.cliente_nome} • {formatCurrency(o.total)}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {effectivePendingPdvSales.length > 0 && (
+                          <optgroup label="⏳ Vendas PDV Pendentes (Reabrir & Confirmar)">
+                            {effectivePendingPdvSales.map((v) => (
+                              <option key={v.id} value={`pending_pdv::${v.id}`}>
+                                ⏳ {new Date(v.data_venda).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} • {v.cliente_nome || "Balcão"} • {formatCurrency(v.valor_total)}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {recentConcludedPixSales.length > 0 && (
+                          <optgroup label="🧾 Vendas Pix Recentes do PDV">
+                            {recentConcludedPixSales.map((v) => (
+                              <option key={v.id} value={`pdv_sale::${v.id}`}>
+                                {new Date(v.data_venda).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} • {v.cliente_nome || "Balcão"} • {formatCurrency(v.valor_total)}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        <optgroup label="✅ Outros">
+                          <option value="manual_ok::avulso">
+                            Conciliar como Pix avulso confirmado (sem pedido)
+                          </option>
+                        </optgroup>
+                      </select>
+                      <Button
+                        size="sm"
+                        disabled={!selectedTargetByNotif[n.id] || busyId === n.id}
+                        onClick={() => handleLinkTarget(n)}
+                        className="h-7 gap-1 bg-emerald-600 text-white hover:bg-emerald-700 text-[11px] font-bold"
+                      >
+                        <Link2 className="h-3 w-3" />
+                        <span>Vincular Pix</span>
+                      </Button>
+                    </div>
+                  )}
                 </div>
               );
             })}
