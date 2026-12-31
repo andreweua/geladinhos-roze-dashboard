@@ -677,7 +677,7 @@ ${footer}`;
     }
   };
 
-  const shiftDuration = useMemo(() => getShiftDurationStatus(currentShift), [currentShift, isOpen]);
+  const shiftDuration = getShiftDurationStatus(currentShift);
   const isShiftExpired = Boolean(shiftDuration?.isExpired24h);
 
   const handleConfirmAndFinalizeSale = async () => {

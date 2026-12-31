@@ -49,11 +49,11 @@ export const PixEntriesCard: React.FC<PixEntriesCardProps> = ({
     setLoading(true);
     try {
       const [list, ordersRes] = await Promise.all([
-        fetchAllPixNotifications(empresaId, compact ? 15 : 50),
+        fetchAllPixNotifications(empresaId, compact ? 15 : 50).catch(() => [] as PixNotificationItem[]),
         fetchOnlineOrders(empresaId).catch(() => ({ orders: [] as OnlineOrder[] })),
       ]);
-      setItems(list);
-      setOnlineOrders(ordersRes.orders || []);
+      setItems(Array.isArray(list) ? list : []);
+      setOnlineOrders(Array.isArray(ordersRes?.orders) ? ordersRes.orders : []);
     } finally {
       setLoading(false);
     }
@@ -103,8 +103,12 @@ export const PixEntriesCard: React.FC<PixEntriesCardProps> = ({
   // 2) Vendas PDV Pendentes (QR Code abandonado)
   // 3) Últimas vendas Pix concluídas do PDV
   const localSales = useMemo(() => {
-    const snap = getLocalSnapshot(empresaId);
-    return snap.vendas || [];
+    try {
+      const snap = getLocalSnapshot(empresaId);
+      return Array.isArray(snap?.vendas) ? snap.vendas : [];
+    } catch {
+      return [];
+    }
   }, [empresaId, items]);
 
   const effectivePendingPdvSales = useMemo(() => {

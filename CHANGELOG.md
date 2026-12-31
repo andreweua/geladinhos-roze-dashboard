@@ -7,6 +7,15 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.3] - 2026-12-31
+
+### Corrigido (Hotfix Crítico — Tela Branca no PDV / Visão Geral / Pix)
+- **`PointOfSaleModal.tsx`:** removido hook `useMemo` chamado após `if (!isOpen) return null;` (violação da Regra de Hooks do React / Error #310 que causava tela branca ao abrir **Novo Pedido / PDV**).
+- **`PixEntriesCard.tsx`:** adicionadas proteções defensivas (`try/catch` e validação `Array.isArray`) no carregamento de vendas locais e pedidos online.
+- Versão `v3.16.3` (Build `2026123105`, Android `versionCode 96`).
+
+---
+
 ## [3.16.2] - 2026-12-31
 
 ### Melhorado (Editar/Desfazer DAS-MEI + Vincular Pix Universal na Aba Entradas Pix + Fórmula Explicativa da Provisão)

@@ -1,6 +1,6 @@
 {
-  "version": "3.16.2",
-  "build": 2026123104,
+  "version": "3.16.3",
+  "build": 2026123105,
   "releaseDate": "2026-12-28T02:15:00.000Z",
   "features": [
     "Entradas Pix (PagBank / Ton) detalhadas com Data, Hora, Pagador, Origem e botão de Vincular diretamente ao pedido online ou venda PDV — dispensar tira apenas do alerta, mantendo histórico permanente na Visão Geral e no Financeiro",
