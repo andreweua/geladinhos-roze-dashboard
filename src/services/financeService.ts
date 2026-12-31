@@ -43,8 +43,19 @@ export interface LancamentoFinanceiro {
 export interface CompanyFiscalConfig {
   regime_tributario: RegimeTributario;
   cnpj: string;
+  razao_social: string;
+  nome_fantasia: string;
+  data_abertura_mei: string; // YYYY-MM-DD (obrigatório p/ teto proporcional MEI no 1º ano)
+  cnae_principal: string;
+  cnaes_secundarios: string;
+  inscricao_estadual: string;
+  inscricao_municipal: string;
+  endereco_completo: string;
+  titular_nome: string;
+  titular_cpf: string;
+  contador_email: string;
+  possui_empregado: boolean; // Indicador DASN-SIMEI (Sim/Não)
   aliquota_simples_pct: number;
-  data_abertura_mei: string; // YYYY-MM-DD (opcional; vazio = ano inteiro)
   valor_das_mei: number;
   prazo_recebimento_credito_dias: number; // ex: 1, 14 ou 30
 }
@@ -52,11 +63,117 @@ export interface CompanyFiscalConfig {
 export const DEFAULT_FISCAL_CONFIG: CompanyFiscalConfig = {
   regime_tributario: "MEI",
   cnpj: "",
-  aliquota_simples_pct: 4.5,
+  razao_social: "",
+  nome_fantasia: "",
   data_abertura_mei: "",
+  cnae_principal: "",
+  cnaes_secundarios: "",
+  inscricao_estadual: "",
+  inscricao_municipal: "",
+  endereco_completo: "",
+  titular_nome: "",
+  titular_cpf: "",
+  contador_email: "",
+  possui_empregado: false,
+  aliquota_simples_pct: 4.5,
   valor_das_mei: 76.9,
   prazo_recebimento_credito_dias: 1,
 };
+
+export function isSimplesNacional(regime: RegimeTributario): boolean {
+  return (
+    regime === "SIMPLES_NACIONAL" ||
+    regime === "SIMPLES_NACIONAL_COMERCIO" ||
+    regime === "SIMPLES_NACIONAL_INDUSTRIA"
+  );
+}
+
+export interface CnpjLookupResult {
+  success: boolean;
+  error?: string;
+  data?: {
+    cnpj: string;
+    razao_social: string;
+    nome_fantasia: string;
+    data_abertura: string;
+    cnae_principal: string;
+    cnaes_secundarios: string;
+    endereco_completo: string;
+    situacao_cadastral: string;
+    opcao_pelo_mei: boolean;
+    opcao_pelo_simples: boolean;
+    porte: string;
+  };
+}
+
+/**
+ * Consulta CNPJ oficial na base pública da Receita Federal via BrasilAPI (100% gratuito, sem token).
+ * Detecta automaticamente situação cadastral, data de abertura, CNAEs e enquadramento MEI/Simples.
+ */
+export async function consultarCnpjOficial(rawCnpj: string): Promise<CnpjLookupResult> {
+  const digits = rawCnpj.replace(/\D/g, "");
+  if (digits.length !== 14) {
+    return { success: false, error: "Informe um CNPJ válido com 14 dígitos." };
+  }
+  try {
+    const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${digits}`);
+    if (!res.ok) {
+      return {
+        success: false,
+        error:
+          res.status === 404
+            ? "CNPJ não encontrado na base oficial da Receita Federal."
+            : `Erro na consulta oficial (HTTP ${res.status}).`,
+      };
+    }
+    const j = await res.json();
+    const endParts = [
+      j.descricao_tipo_de_logradouro,
+      j.logradouro,
+      j.numero ? `nº ${j.numero}` : "",
+      j.complemento,
+      j.bairro,
+      j.municipio && j.uf ? `${j.municipio} - ${j.uf}` : j.municipio || "",
+      j.cep ? `CEP ${j.cep}` : "",
+    ].filter(Boolean);
+
+    const cnaeSec = Array.isArray(j.cnaes_secundarios)
+      ? j.cnaes_secundarios
+          .map((c: any) => `${c.codigo} - ${c.descricao}`)
+          .slice(0, 6)
+          .join("; ")
+      : "";
+
+    const formattedCnpj = digits.replace(
+      /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
+      "$1.$2.$3/$4-$5"
+    );
+
+    return {
+      success: true,
+      data: {
+        cnpj: formattedCnpj,
+        razao_social: String(j.razao_social || ""),
+        nome_fantasia: String(j.nome_fantasia || j.razao_social || ""),
+        data_abertura: String(j.data_inicio_atividade || "").split("T")[0],
+        cnae_principal: j.cnae_fiscal
+          ? `${j.cnae_fiscal} - ${j.cnae_fiscal_descricao || ""}`
+          : "",
+        cnaes_secundarios: cnaeSec,
+        endereco_completo: endParts.join(", "),
+        situacao_cadastral: String(j.descricao_situacao_cadastral || "ATIVA"),
+        opcao_pelo_mei: Boolean(j.opcao_pelo_mei),
+        opcao_pelo_simples: Boolean(j.opcao_pelo_simples),
+        porte: String(j.porte || ""),
+      },
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || "Falha de conexão ao consultar CNPJ na Receita Federal.",
+    };
+  }
+}
 
 export const CATEGORIAS_SAIDA_OPERACIONAL = [
   "Aluguel",
@@ -146,8 +263,19 @@ export function saveCompanyFiscalConfig(
   const normalized: CompanyFiscalConfig = {
     regime_tributario: cfg.regime_tributario || "MEI",
     cnpj: (cfg.cnpj || "").trim(),
-    aliquota_simples_pct: Math.max(0, Number(cfg.aliquota_simples_pct) || 0),
+    razao_social: (cfg.razao_social || "").trim(),
+    nome_fantasia: (cfg.nome_fantasia || "").trim(),
     data_abertura_mei: (cfg.data_abertura_mei || "").trim(),
+    cnae_principal: (cfg.cnae_principal || "").trim(),
+    cnaes_secundarios: (cfg.cnaes_secundarios || "").trim(),
+    inscricao_estadual: (cfg.inscricao_estadual || "").trim(),
+    inscricao_municipal: (cfg.inscricao_municipal || "").trim(),
+    endereco_completo: (cfg.endereco_completo || "").trim(),
+    titular_nome: (cfg.titular_nome || "").trim(),
+    titular_cpf: (cfg.titular_cpf || "").trim(),
+    contador_email: (cfg.contador_email || "").trim(),
+    possui_empregado: Boolean(cfg.possui_empregado),
+    aliquota_simples_pct: Math.max(0, Number(cfg.aliquota_simples_pct) || 0),
     valor_das_mei: Math.max(0, Number(cfg.valor_das_mei) || 0),
     prazo_recebimento_credito_dias: Math.max(0, Number(cfg.prazo_recebimento_credito_dias) || 0),
   };
@@ -492,8 +620,30 @@ export interface CompleteFinancialStatements {
     saldoAdquirenteAReceber: number;
     saldoProjetadoCaixa: number;
     contasPagarPendentes: number;
+    contasPagarProximos7Dias: number;
     contasReceberPendentes: number;
+    agendaRecebiveisCartao: Array<{
+      vendaId: string;
+      dataVenda: string;
+      dataPrevistaLiquidacao: string;
+      cliente: string;
+      forma: string;
+      valorBruto: number;
+      taxaEstimada: number;
+      valorLiquido: number;
+      liquidado: boolean;
+    }>;
   };
+}
+
+export interface DasMesItem {
+  mes: number; // 1..12
+  competencia: string; // YYYY-MM
+  labelCurto: string; // Jan..Dez
+  vencimento: string; // YYYY-MM-20
+  valor: number;
+  status: "pago" | "pendente" | "atrasado" | "nao_lancado";
+  lancamentoId?: string;
 }
 
 export interface MeiAnnualSummary {
@@ -501,6 +651,9 @@ export interface MeiAnnualSummary {
   tetoAnual: number;
   mesesAtivos: number;
   receitaBrutaAnual: number;
+  receitaAnualComercio: number;
+  receitaAnualServicos: number;
+  mediaMensalAtual: number;
   percentualTeto: number;
   nivelAlerta: "normal" | "aviso_70" | "atencao_85" | "limite_100" | "critico_120";
   margemRestante: number;
@@ -519,6 +672,7 @@ export interface MeiAnnualSummary {
     status: "pago" | "pendente" | "nao_lancado";
     lancamentoId?: string;
   };
+  calendarioDas12Meses: DasMesItem[];
 }
 
 function toLocalYmd(d: Date): string {
@@ -603,12 +757,12 @@ export function computeCompleteDreAndDfc(
   const receitaBrutaTotal = Number((receitaBrutaPdv + outrasReceitasOperacionais).toFixed(2));
 
   // === 2. DEDUÇÕES DA RECEITA BRUTA (Base = Receita Bruta, NUNCA desconta taxa de maquininha/delivery) ===
-  const aliquotaSimplesAplicada =
-    cfg.regime_tributario === "SIMPLES_NACIONAL" ? cfg.aliquota_simples_pct : 0;
-  const impostosSobreVendas =
-    cfg.regime_tributario === "SIMPLES_NACIONAL"
-      ? Number((receitaBrutaTotal * (aliquotaSimplesAplicada / 100)).toFixed(2))
-      : 0;
+  const aliquotaSimplesAplicada = isSimplesNacional(cfg.regime_tributario)
+    ? cfg.aliquota_simples_pct
+    : 0;
+  const impostosSobreVendas = isSimplesNacional(cfg.regime_tributario)
+    ? Number((receitaBrutaTotal * (aliquotaSimplesAplicada / 100)).toFixed(2))
+    : 0;
   const deducoesTotal = impostosSobreVendas;
 
   // === 3. RECEITA LÍQUIDA ===
@@ -827,12 +981,57 @@ export function computeCompleteDreAndDfc(
     (saldoCaixaFisico + saldoContaBancaria + saldoAdquirenteAReceber).toFixed(2)
   );
 
+  const todayYmd = toLocalYmd(new Date());
+  const plus7Date = new Date();
+  plus7Date.setDate(plus7Date.getDate() + 7);
+  const plus7Ymd = toLocalYmd(plus7Date);
+
   const contasPagarPendentes = lancamentos
     .filter((l) => l.tipo === "saida" && l.status === "pendente")
+    .reduce((acc, l) => acc + l.valor, 0);
+  const contasPagarProximos7Dias = lancamentos
+    .filter(
+      (l) =>
+        l.tipo === "saida" &&
+        l.status === "pendente" &&
+        l.data_vencimento <= plus7Ymd
+    )
     .reduce((acc, l) => acc + l.valor, 0);
   const contasReceberPendentes = lancamentos
     .filter((l) => l.tipo === "entrada" && l.status === "pendente")
     .reduce((acc, l) => acc + l.valor, 0);
+
+  // Agenda de Recebíveis de Cartão (D+1 / D+14 / D+30)
+  const agendaRecebiveisCartao = vendasPeriodoValidas
+    .filter(
+      (v) =>
+        v.forma_pagamento === "Cartao_Credito" || v.forma_pagamento === "Cartao_Debito"
+    )
+    .map((v) => {
+      const dtVenda = String(v.data_venda).split("T")[0];
+      const baseDate = new Date(`${dtVenda}T12:00:00`);
+      const dias =
+        v.forma_pagamento === "Cartao_Debito"
+          ? 1
+          : Math.max(1, cfg.prazo_recebimento_credito_dias || 1);
+      baseDate.setDate(baseDate.getDate() + dias);
+      const dataPrevista = toLocalYmd(baseDate);
+      const bruto = Number(v.valor_total) || 0;
+      const taxaPct = v.forma_pagamento === "Cartao_Debito" ? 1.39 : 3.2;
+      const taxaEst = Number((bruto * (taxaPct / 100)).toFixed(2));
+      return {
+        vendaId: v.id,
+        dataVenda: dtVenda,
+        dataPrevistaLiquidacao: dataPrevista,
+        cliente: v.cliente_nome || "Consumidor Balcão",
+        forma: v.forma_pagamento === "Cartao_Debito" ? "Débito" : `Crédito (D+${dias})`,
+        valorBruto: bruto,
+        taxaEstimada: taxaEst,
+        valorLiquido: Number((bruto - taxaEst).toFixed(2)),
+        liquidado: dataPrevista <= todayYmd,
+      };
+    })
+    .sort((a, b) => a.dataPrevistaLiquidacao.localeCompare(b.dataPrevistaLiquidacao));
 
   return {
     regimeTributario: cfg.regime_tributario,
@@ -882,7 +1081,9 @@ export function computeCompleteDreAndDfc(
       saldoAdquirenteAReceber,
       saldoProjetadoCaixa,
       contasPagarPendentes,
+      contasPagarProximos7Dias,
       contasReceberPendentes,
+      agendaRecebiveisCartao,
     },
   };
 }
@@ -923,12 +1124,24 @@ export function computeMeiSummary(
       l.data_vencimento.startsWith(`${ano}-`)
   );
 
-  const receitaBrutaAnual = Number(
+  const receitaAnualComercio = Number(
     (
       vendasAno.reduce((a, v) => a + (Number(v.valor_total) || 0), 0) +
-      extrasAno.reduce((a, l) => a + (Number(l.valor) || 0), 0)
+      extrasAno
+        .filter((l) => !l.categoria.toLowerCase().includes("servi"))
+        .reduce((a, l) => a + (Number(l.valor) || 0), 0)
     ).toFixed(2)
   );
+  const receitaAnualServicos = Number(
+    extrasAno
+      .filter((l) => l.categoria.toLowerCase().includes("servi"))
+      .reduce((a, l) => a + (Number(l.valor) || 0), 0)
+      .toFixed(2)
+  );
+  const receitaBrutaAnual = Number((receitaAnualComercio + receitaAnualServicos).toFixed(2));
+  const currentMonthOfYear =
+    ano === new Date().getFullYear() ? Math.max(1, new Date().getMonth() + 1) : mesesAtivos;
+  const mediaMensalAtual = Number((receitaBrutaAnual / currentMonthOfYear).toFixed(2));
 
   const percentualTeto =
     tetoAnual > 0 ? Number(((receitaBrutaAnual / tetoAnual) * 100).toFixed(1)) : 0;
@@ -974,11 +1187,48 @@ export function computeMeiSummary(
         l.descricao.toLowerCase().includes("das"))
   );
 
+  // Grade Visual dos 12 Meses do DAS-MEI (Jan a Dez, vencimento dia 20)
+  const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+  const todayIso = toLocalYmd(new Date());
+  const calendarioDas12Meses: DasMesItem[] = MESES_CURTOS.map((labelCurto, idx) => {
+    const mNum = idx + 1;
+    const comp = `${ano}-${String(mNum).padStart(2, "0")}`;
+    const venc = `${comp}-20`;
+    const found = lancamentos.find(
+      (l) =>
+        l.tipo === "saida" &&
+        l.data_vencimento.startsWith(comp) &&
+        (l.categoria.toLowerCase().includes("mei") ||
+          l.categoria.toLowerCase().includes("das") ||
+          l.descricao.toLowerCase().includes("das"))
+    );
+    let st: DasMesItem["status"] = "nao_lancado";
+    if (found) {
+      if (found.status === "pago") st = "pago";
+      else if (found.data_vencimento < todayIso) st = "atrasado";
+      else st = "pendente";
+    } else if (venc < todayIso && ano === new Date().getFullYear() && mNum <= new Date().getMonth() + 1) {
+      st = "atrasado";
+    }
+    return {
+      mes: mNum,
+      competencia: comp,
+      labelCurto,
+      vencimento: venc,
+      valor: found ? found.valor : cfg.valor_das_mei,
+      status: st,
+      lancamentoId: found?.id,
+    };
+  });
+
   return {
     ano,
     tetoAnual,
     mesesAtivos,
     receitaBrutaAnual,
+    receitaAnualComercio,
+    receitaAnualServicos,
+    mediaMensalAtual,
     percentualTeto,
     nivelAlerta,
     margemRestante: Math.max(0, Number((tetoAnual - receitaBrutaAnual).toFixed(2))),
@@ -997,5 +1247,6 @@ export function computeMeiSummary(
       status: dasLanc ? dasLanc.status : "nao_lancado",
       lancamentoId: dasLanc?.id,
     },
+    calendarioDas12Meses,
   };
 }

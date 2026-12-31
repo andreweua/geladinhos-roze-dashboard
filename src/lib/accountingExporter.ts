@@ -474,13 +474,19 @@ export function downloadMeiMonthlyReportPdf(
   });
 
   doc.setDrawColor(148, 163, 184);
-  doc.rect(14, 30, pageW - 28, 28);
-  doc.setFontSize(9.5);
-  doc.text(`CNPJ: ${fiscalConfig.cnpj || "Nao informado"}`, 18, 38);
-  doc.text(`Empreendedor Individual: ${empresaNome} (${responsavel || "Titular MEI"})`, 18, 45);
-  doc.text(`Periodo de Apuracao (Mes/Ano): ${mei.mesReferencia.split("-").reverse().join("/")}`, 18, 52);
+  doc.rect(14, 29, pageW - 28, 44);
+  doc.setFontSize(9);
+  const razao = fiscalConfig.razao_social || empresaNome;
+  const fantasia = fiscalConfig.nome_fantasia ? ` (${fiscalConfig.nome_fantasia})` : "";
+  const titular = fiscalConfig.titular_nome || responsavel || "Titular MEI";
+  doc.text(`CNPJ: ${fiscalConfig.cnpj || "Nao informado"}   |   IE: ${fiscalConfig.inscricao_estadual || "Isento/N.I."}   |   IM: ${fiscalConfig.inscricao_municipal || "N.I."}`, 18, 35.5);
+  doc.text(`Empreendedor / Razao Social: ${razao}${fantasia}`.slice(0, 92), 18, 42);
+  doc.text(`Titular: ${titular}${fiscalConfig.titular_cpf ? `   |   CPF: ${fiscalConfig.titular_cpf}` : ""}`, 18, 48.5);
+  doc.text(`CNAE Principal: ${(fiscalConfig.cnae_principal || "Nao informado").slice(0, 76)}`, 18, 55);
+  doc.text(`Endereco: ${(fiscalConfig.endereco_completo || "Nao informado").slice(0, 82)}`, 18, 61.5);
+  doc.text(`Periodo de Apuracao (Mes/Ano): ${mei.mesReferencia.split("-").reverse().join("/")}`, 18, 68);
 
-  let y = 68;
+  let y = 80;
   const drawBlock = (title: string, items: Array<[string, number]>) => {
     doc.setFillColor(241, 245, 249);
     doc.rect(14, y, pageW - 28, 8, "F");

@@ -7,6 +7,23 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.0] - 2026-12-31
+
+### Adicionado (Aba Dedicada Entradas Pix + Meu MEI & API Oficial Receita Federal + UI/UX Financeiro)
+- **Nova Aba Dedicada `Entradas Pix (PagBank / Ton)` (`src/components/FinanceSection.tsx`)**:
+  - `PixEntriesCard` agora possui aba própria dentro da área Financeira para conciliação limpa e rápida.
+- **Nova Aba `Meu MEI & API Oficial` — Blocos A a E (`src/components/MeiAreaPanel.tsx`, `src/services/financeService.ts`, `src/lib/accountingExporter.ts`)**:
+  - **Bloco A (Base Legal + API Oficial Receita Federal):** consulta automática de CNPJ em tempo real via **BrasilAPI / Receita Federal**, preenchendo Razão Social, Nome Fantasia, Data de Abertura, CNAEs, Endereço e detectando automaticamente enquadramento SIMEI/Simples, além de IE, IM, Titular/CPF e E-mail do Contador (usados no cabeçalho dos PDFs fiscais).
+  - **Acesso Oficial gov.br:** atalhos diretos para **PGMEI (Emitir Guia DAS)**, **DASN-SIMEI**, **Emissor NFS-e Nacional** e **Portal do Empreendedor**.
+  - **Bloco B (Termômetro MEI):** faturamento acumulado, saldo restante, média mensal atual e alertas em `70%`, `85%`, `100%` e `120%` (`R$ 97.200`).
+  - **Bloco C (Calendário 12 Meses DAS-MEI):** grade visual de Jan a Dez (`Pago`, `Pendente`, `Atrasado`, vencimento dia 20) com registro e baixa automática na DFC em 1 clique.
+  - **Bloco D & E:** gerador PDF oficial **Anexo X CGSN nº 140/2018** completo e resumo anual **DASN-SIMEI** (Comércio/Indústria, Serviços e indicador de empregado).
+- **UI/UX Financeiro Avançado (`src/components/FinanceSection.tsx`)**:
+  - **Sticky Filter Bar** (`Este Mês`, `Mês Anterior`, `Escolher Mês`, `Filtro Global`), **4 KPIs** (*Saldo em Gaveta*, *Saldo em Banco/Pix*, *A Pagar Próx. 7 dias*, *A Receber / Cartões Futuros*), **DRE Expansível (Accordion)** com tooltips `(?)`, **Agenda de Recebíveis Cartões (D+1/D+14/D+30)**, **Provisão / Reserva Gerencial**, **Checklist de Fechamento Mensal (3 passos)** e modal **Modo Contador / Exportar Fechamento**.
+- Versão `v3.16.0` (Build `2026123102`, Android `versionCode 93`).
+
+---
+
 ## [3.15.0] - 2026-12-31
 
 ### Adicionado (Evolução Contábil NBC TG 1000, Área MEI Completa, Fechamento do Contador & Separação de Contas)

@@ -65,7 +65,12 @@ export const THEME_COLOR_PALETTES: Record<ThemeColorOption, CompanyThemeConfig> 
 
 export type SubscriptionStatus = "ativo" | "bloqueado" | "cortesia";
 export type CompanyLifecycleStatus = "ativa" | "suspensa" | "excluida";
-export type RegimeTributario = "MEI" | "SIMPLES_NACIONAL" | "OUTRO";
+export type RegimeTributario =
+  | "MEI"
+  | "SIMPLES_NACIONAL_COMERCIO"
+  | "SIMPLES_NACIONAL_INDUSTRIA"
+  | "SIMPLES_NACIONAL"
+  | "OUTRO";
 
 export interface Company {
   id: string;
