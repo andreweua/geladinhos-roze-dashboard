@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.5] - 2027-01-01
+
+### Melhorado (Seletor Inteligente Multi-Tenant de Ingredientes na Ficha Técnica & DRE)
+- **Seletor Dinâmico por Empresa e Marca (`src/components/TechnicalSheetAndDreSection.tsx`)**:
+  - Removida a `<datalist>` estática com `id` duplicado e substituída por um seletor nativo multi-tenant que lista automaticamente:
+    1. **Ingredientes já usados nas Fichas Técnicas da empresa ativa**;
+    2. **Cotações & Notas Fiscais da empresa** diferenciadas por **Marca** (ex.: *Leite Condensado (Moça)* vs. *Leite Condensado (Italac)* com preço unitário individual);
+    3. **Matérias-primas do Estoque de Insumos**.
+  - Ao escolher um insumo ou alterar a quantidade da receita, o sistema preenche a unidade (`g`/`ml`/`un`) e **recalcula automaticamente o custo fracionado** (mantendo edição manual livre).
+- Versão `v3.16.5` (Build `2027010102`, Android `versionCode 98`).
+
+---
+
 ## [3.16.4] - 2027-01-01
 
 ### Corrigido (Auditoria Contábil Real — Taxas Pix vs. Adquirente, Receita Financeira CDB, CSV do Contador & Slug OFX)

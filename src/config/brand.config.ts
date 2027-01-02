@@ -114,9 +114,9 @@ export interface BrandConfig {
 }
 
 export const BRAND_CONFIG: BrandConfig = {
-  appVersion: "3.16.4",
-  buildNumber: 2027010101,
-  androidVersionCode: 97,
+  appVersion: "3.16.5",
+  buildNumber: 2027010102,
+  androidVersionCode: 98,
   companyName: "Geladinhos Gourmet da Roze",
   shortName: "Roze Gourmet",
   tagline: "Confeitaria Gelada & Sobremesas Artesanais",

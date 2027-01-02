@@ -37,6 +37,8 @@ import { formatCurrency, formatNumber, parseLocaleNumber } from "@/lib/utils";
 import { LocaleCurrencyInput, LocaleNumberInput } from "@/components/ui/LocaleInputs";
 import { calculateUnitCostFromFicha } from "@/services/dataService";
 import { loadCurrentQuotations } from "@/services/quotationService";
+import { loadMateriaPrimaCatalog } from "@/services/auditService";
+import { loadPesquisasPreco } from "@/services/marketSurveyService";
 import {
   CALDAS_ARTESANAIS_BASE,
   RESUMO_LOTES_PRODUCAO,
@@ -225,6 +227,160 @@ export const TechnicalSheetAndDreSection: React.FC<
   const [insumoSearch, setInsumoSearch] = useState("");
   const [insumoCat, setInsumoCat] = useState<string>("Todas");
 
+  // Catálogo inteligente multi-tenant de ingredientes da empresa ativa
+  // Reúne: (1) ingredientes já usados nas fichas técnicas, (2) cotações/notas fiscais por marca, (3) matéria-prima do estoque
+  const companyIngredientOptions = useMemo(() => {
+    interface IngredientOption {
+      key: string;
+      nome: string;
+      marca?: string;
+      origem: "ficha" | "cotacao" | "estoque";
+      unidade: "g" | "ml" | "un" | "kg" | "l" | "pote" | "lata";
+      custoPorUnidade: number; // custo por 1 g / 1 ml / 1 un
+      label: string;
+    }
+
+    const map = new Map<string, IngredientOption>();
+
+    // 1. Ingredientes já utilizados nas fichas técnicas desta empresa
+    for (const f of fichasTecnicas || []) {
+      for (const ing of f.ingredientes || []) {
+        const nomeClean = (ing.nome || "").trim();
+        if (!nomeClean || nomeClean.toLowerCase().startsWith("ingrediente principal")) continue;
+        const qty = Number(ing.quantidade_receita) || 0;
+        const cost = Number(ing.custo_receita) || 0;
+        const unitCost = qty > 0 ? cost / qty : 0;
+        const key = `ficha::${nomeClean.toLowerCase()}::${ing.unidade}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            nome: nomeClean,
+            origem: "ficha",
+            unidade: (ing.unidade || "g") as IngredientOption["unidade"],
+            custoPorUnidade: unitCost,
+            label:
+              unitCost > 0
+                ? `${nomeClean} (${formatCurrency(unitCost)}/${ing.unidade})`
+                : `${nomeClean} (${ing.unidade})`,
+          });
+        }
+      }
+    }
+
+    // 2. Pesquisas de Preço & Cotações de Mercado da empresa (diferencia marca e fornecedor do mesmo insumo!)
+    try {
+      const pesquisas = loadPesquisasPreco(activeCompId) || [];
+      for (const p of pesquisas) {
+        const prod = (p.insumo_nome || "").trim();
+        if (!prod) continue;
+        const marca = (p.marca || "").trim();
+        const forn = (p.estabelecimento_nome || "").trim();
+        const nomeCompleto = marca ? `${prod} (${marca})` : prod;
+        const unitRaw = String(p.unidade_medida || "g").toLowerCase();
+        const qtdEmb = Number(p.quantidade_embalagem) || 0;
+        const preco = Number(p.preco_pesquisado || p.preco_varejo || p.preco_atacado || 0);
+
+        let unidade: IngredientOption["unidade"] = "g";
+        let unitCost = 0;
+        if (unitRaw === "kg") {
+          unidade = "g";
+          unitCost = qtdEmb > 0 ? preco / (qtdEmb * 1000) : 0;
+        } else if (unitRaw === "l") {
+          unidade = "ml";
+          unitCost = qtdEmb > 0 ? preco / (qtdEmb * 1000) : 0;
+        } else if (unitRaw === "ml") {
+          unidade = "ml";
+          unitCost = qtdEmb > 0 ? preco / qtdEmb : 0;
+        } else if (unitRaw === "un") {
+          unidade = "un";
+          unitCost = qtdEmb > 0 ? preco / qtdEmb : preco;
+        } else {
+          unidade = "g";
+          unitCost = qtdEmb > 0 ? preco / qtdEmb : 0;
+        }
+
+        const key = `pesq::${nomeCompleto.toLowerCase()}::${forn.toLowerCase()}::${unidade}`;
+        if (!map.has(key)) {
+          const suffixForn = forn ? ` • ${forn}` : "";
+          map.set(key, {
+            key,
+            nome: nomeCompleto,
+            marca,
+            origem: "cotacao",
+            unidade,
+            custoPorUnidade: unitCost,
+            label:
+              unitCost > 0
+                ? `${nomeCompleto}${suffixForn} — ${formatCurrency(unitCost)}/${unidade}`
+                : `${nomeCompleto}${suffixForn}`,
+          });
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // 2b. Tabela de Cotações rápidas da empresa
+    try {
+      const cots = loadCurrentQuotations(activeCompId) || [];
+      for (const cot of cots) {
+        const prod = (cot.produto || "").trim();
+        if (!prod) continue;
+        const unidade: IngredientOption["unidade"] = "g";
+        const unitCost = parseLocaleNumber(String(cot.preco_por_grama || "0")) || 0;
+        const key = `cot::${prod.toLowerCase()}::${unidade}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            nome: prod,
+            origem: "cotacao",
+            unidade,
+            custoPorUnidade: unitCost,
+            label:
+              unitCost > 0
+                ? `${prod} — ${formatCurrency(unitCost)}/${unidade}`
+                : prod,
+          });
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    // 3. Matérias-primas cadastradas no Estoque de Insumos desta empresa
+    try {
+      const mps = loadMateriaPrimaCatalog(activeCompId) || [];
+      for (const mp of mps) {
+        const nome = (mp.nome || "").trim();
+        if (!nome) continue;
+        const unitRaw = String(mp.unidade || "g").toLowerCase();
+        const unidade: IngredientOption["unidade"] =
+          unitRaw === "ml" || unitRaw === "un" || unitRaw === "caixa" || unitRaw === "medida"
+            ? (unitRaw as IngredientOption["unidade"])
+            : "g";
+        const unitCost = Number(mp.custo_por_unidade) || 0;
+        const key = `est::${nome.toLowerCase()}::${unidade}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            nome,
+            origem: "estoque",
+            unidade,
+            custoPorUnidade: unitCost,
+            label:
+              unitCost > 0
+                ? `${nome} — ${formatCurrency(unitCost)}/${unidade}`
+                : nome,
+          });
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [activeCompId, fichasTecnicas]);
+
   // Rastreia o produto selecionado para sincronizar ficha somente quando trocar de produto
   const prevProductIdRef = useRef<string | undefined>(currentProduct?.id);
   const lastStartEditingTimeRef = useRef<number>(0);
@@ -367,9 +523,49 @@ export const TechnicalSheetAndDreSection: React.FC<
       if (!base) return prev;
       return {
         ...base,
-        ingredientes: (base.ingredientes || []).map((ing: IngredienteFicha) =>
-          ing.id === id ? { ...ing, [field]: value } : ing
-        ),
+        ingredientes: (base.ingredientes || []).map((ing: IngredienteFicha) => {
+          if (ing.id !== id) return ing;
+          const next: IngredienteFicha = { ...ing, [field]: value };
+          // Se alterou a quantidade e o ingrediente existe no catálogo com custo unitário conhecido, recalcula o custo automaticamente
+          if (field === "quantidade_receita") {
+            const matched = companyIngredientOptions.find(
+              (o) =>
+                o.nome.toLowerCase() === (ing.nome || "").trim().toLowerCase() &&
+                o.unidade === ing.unidade &&
+                o.custoPorUnidade > 0
+            );
+            if (matched) {
+              next.custo_receita = Number(((Number(value) || 0) * matched.custoPorUnidade).toFixed(2));
+            }
+          }
+          return next;
+        }),
+      };
+    });
+  };
+
+  const handleSelectCatalogIngredient = (ingId: string, optionKey: string) => {
+    const opt = companyIngredientOptions.find((o) => o.key === optionKey);
+    if (!opt) return;
+    setDraftFicha((prev) => {
+      const base = prev ? JSON.parse(JSON.stringify(prev)) : (currentFicha ? JSON.parse(JSON.stringify(currentFicha)) : null);
+      if (!base) return prev;
+      return {
+        ...base,
+        ingredientes: (base.ingredientes || []).map((ing: IngredienteFicha) => {
+          if (ing.id !== ingId) return ing;
+          const qty = Number(ing.quantidade_receita) || 0;
+          const autoCost =
+            opt.custoPorUnidade > 0 && qty > 0
+              ? Number((qty * opt.custoPorUnidade).toFixed(2))
+              : ing.custo_receita;
+          return {
+            ...ing,
+            nome: opt.nome,
+            unidade: opt.unidade,
+            custo_receita: autoCost,
+          };
+        }),
       };
     });
   };
@@ -1079,10 +1275,55 @@ export const TechnicalSheetAndDreSection: React.FC<
                         <tr key={ing.id} className="hover:bg-secondary/25">
                           <td className="py-2.5 pl-3 pr-2 font-medium text-foreground">
                             {isEditing ? (
-                              <>
+                              <div className="space-y-1">
+                                {companyIngredientOptions.length > 0 && (
+                                  <select
+                                    value=""
+                                    onChange={(e) => {
+                                      if (e.target.value) {
+                                        handleSelectCatalogIngredient(ing.id, e.target.value);
+                                      }
+                                    }}
+                                    className="w-full rounded border border-primary/40 bg-primary/5 px-2 py-1 text-[11px] font-semibold text-foreground focus:border-primary focus:outline-none"
+                                  >
+                                    <option value="">⚡ Escolher insumo / marca cadastrada...</option>
+                                    {companyIngredientOptions.some((o) => o.origem === "ficha") && (
+                                      <optgroup label="📋 Já usados nas suas Fichas Técnicas">
+                                        {companyIngredientOptions
+                                          .filter((o) => o.origem === "ficha")
+                                          .map((o) => (
+                                            <option key={o.key} value={o.key}>
+                                              {o.label}
+                                            </option>
+                                          ))}
+                                      </optgroup>
+                                    )}
+                                    {companyIngredientOptions.some((o) => o.origem === "cotacao") && (
+                                      <optgroup label="🛒 Cotações & Marcas da Empresa">
+                                        {companyIngredientOptions
+                                          .filter((o) => o.origem === "cotacao")
+                                          .map((o) => (
+                                            <option key={o.key} value={o.key}>
+                                              {o.label}
+                                            </option>
+                                          ))}
+                                      </optgroup>
+                                    )}
+                                    {companyIngredientOptions.some((o) => o.origem === "estoque") && (
+                                      <optgroup label="📦 Estoque de Matéria-Prima">
+                                        {companyIngredientOptions
+                                          .filter((o) => o.origem === "estoque")
+                                          .map((o) => (
+                                            <option key={o.key} value={o.key}>
+                                              {o.label}
+                                            </option>
+                                          ))}
+                                      </optgroup>
+                                    )}
+                                  </select>
+                                )}
                                 <input
                                   type="text"
-                                  list="common-ingredients-list"
                                   value={ing.nome}
                                   onChange={(e) =>
                                     handleIngredientChange(
@@ -1091,31 +1332,10 @@ export const TechnicalSheetAndDreSection: React.FC<
                                       e.target.value
                                     )
                                   }
-                                  placeholder="Nome e marca do insumo..."
+                                  placeholder="Ou digite o nome e marca do insumo..."
                                   className="w-full rounded border border-input bg-background px-2 py-1 text-xs"
                                 />
-                                <datalist id="common-ingredients-list">
-                                  <option value="Leite Condensado Moça 395g" />
-                                  <option value="Creme de Leite Nestlé 200g" />
-                                  <option value="Doce de Leite Viçosa Tradicional" />
-                                  <option value="Chocolate em Barra Melken Meio Amargo" />
-                                  <option value="Chocolate em Barra Harald Melken Blend" />
-                                  <option value="Cacau em Pó Alcalino 50% Melken" />
-                                  <option value="Mel Puro de Abelha Silvestre" />
-                                  <option value="Farinha de Trigo Dona Benta" />
-                                  <option value="Açúcar Mascavo Orgânico" />
-                                  <option value="Especiarias para Pão de Mel (Canela, Cravo)" />
-                                  <option value="Fermento em Pó Royal" />
-                                  <option value="Manteiga sem Sal Primeira Qualidade" />
-                                  <option value="Ovos Frescos Tipo Extra" />
-                                  <option value="Leite em Pó Ninho Integral" />
-                                  <option value="Nutella Original Ferrero 650g" />
-                                  <option value="Coco Ralado Sococo" />
-                                  <option value="Leite de Coco Sococo 200ml" />
-                                  <option value="Embalagem e Etiqueta Personalizada com Marca" />
-                                  <option value="Saquinho Transparente com Aba Adesiva" />
-                                </datalist>
-                              </>
+                              </div>
                             ) : (
                               ing.nome
                             )}
