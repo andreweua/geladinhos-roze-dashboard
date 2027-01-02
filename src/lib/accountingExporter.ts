@@ -8,6 +8,7 @@ import {
   MeiAnnualSummary,
 } from "@/services/financeService";
 import { getLocalSnapshot } from "@/services/dataService";
+import { getCustomBrandConfig } from "@/config/brand.config";
 import { DateFilterRange } from "@/types/dashboard";
 import { formatCurrency } from "@/lib/utils";
 
@@ -35,6 +36,15 @@ function escapeCsvCell(val: string | number | undefined | null): string {
 
 function fmtMoneyPlain(val: number): string {
   return Number(val || 0).toFixed(2).replace(".", ",");
+}
+
+function toCleanSlug(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /**
@@ -82,9 +92,19 @@ export function downloadAccountantCsv(
       String(v.data_venda).split("T")[0] <= endYmd
   );
 
+  const tonRates = getCustomBrandConfig().tonConfig?.rates || {
+    Pix: 0,
+    Dinheiro: 0,
+    Cartao_Debito: 1.39,
+    Cartao_Credito: 3.2,
+  };
+
   for (const v of vendas) {
     const dt = String(v.data_venda).split("T")[0];
     const bruto = Number(v.valor_total) || 0;
+    const rate = Number(tonRates[v.forma_pagamento] || 0);
+    const taxa = Number((bruto * (rate / 100)).toFixed(2));
+    const liquido = Number((bruto - taxa).toFixed(2));
     const conta = inferContaFinanceira(v.forma_pagamento);
     rows.push([
       dt,
@@ -95,8 +115,8 @@ export function downloadAccountantCsv(
       `Venda PDV (${v.canal_venda || "Balcao"})`,
       `Pedido ${v.id.slice(-8)} - ${v.cliente_nome || "Consumidor"}`,
       fmtMoneyPlain(bruto),
-      "0,00",
-      fmtMoneyPlain(bruto),
+      fmtMoneyPlain(taxa),
+      fmtMoneyPlain(liquido),
       v.forma_pagamento,
       CONTA_FINANCEIRA_LABELS[conta],
       "Pago",
@@ -148,10 +168,7 @@ export function downloadAccountantCsv(
     "\uFEFF" +
     [header, ...rows].map((r) => r.map(escapeCsvCell).join(";")).join("\r\n");
 
-  const slug = empresaNome
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  const slug = toCleanSlug(empresaNome);
   triggerBlobDownload(
     new Blob([csvContent], { type: "text/csv;charset=utf-8;" }),
     `fechamento-contador-${slug}-${startYmd}_a_${endYmd}.csv`
@@ -274,10 +291,7 @@ ${stmtrns}
 </BANKMSGSRSV1>
 </OFX>`;
 
-  const slug = empresaNome
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  const slug = toCleanSlug(empresaNome);
   triggerBlobDownload(
     new Blob([ofx], { type: "application/x-ofx;charset=utf-8;" }),
     `extrato-bancario-${slug}-${startYmd}_a_${endYmd}.ofx`
@@ -445,10 +459,7 @@ export function downloadAccountantPdf(
     { align: "center" }
   );
 
-  const slug = empresaNome
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  const slug = toCleanSlug(empresaNome);
   doc.save(`fechamento-contabil-${slug}-${toYmd(dateFilter.startDate)}.pdf`);
 }
 

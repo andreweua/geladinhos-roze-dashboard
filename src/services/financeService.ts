@@ -1,4 +1,4 @@
-import { BRAND_CONFIG } from "@/config/brand.config";
+import { BRAND_CONFIG, getCustomBrandConfig } from "@/config/brand.config";
 import { checkIsSupabaseConfigured, supabase } from "@/lib/supabase";
 import { getActiveCompanyId } from "@/services/companyService";
 import { loadComprasNotasFiscais } from "@/services/marketSurveyService";
@@ -188,6 +188,7 @@ export const CATEGORIAS_SAIDA_OPERACIONAL = [
   "Embalagens & Descartáveis",
   "Compra de Insumos Avulsa",
   "Taxas Bancárias / Sistemas",
+  "IR / Imposto s/ Rendimento Financeiro",
   "Manutenção & Limpeza",
   "Perdas / Quebras / Desperdício",
   "Bonificações / Cortesias / Fidelidade",
@@ -212,8 +213,27 @@ export const CATEGORIAS_ENTRADA_EXTRA = [
   "Encomenda / Evento",
   "Recebimento de Fiado",
   "Prestação de Serviços",
+  "Receita Financeira (CDB / Rendimentos)",
   "Outras Receitas Operacionais",
 ];
+
+function isReceitaFinanceira(categoria: string, descricao = ""): boolean {
+  const txt = `${categoria} ${descricao}`.toLowerCase();
+  return (
+    txt.includes("receita financeira") ||
+    txt.includes("cdb") ||
+    txt.includes("rendimento") ||
+    txt.includes("aplicacao") ||
+    txt.includes("aplicação")
+  );
+}
+
+function isDasMeiEntry(categoria: string, descricao = ""): boolean {
+  const cat = categoria.toLowerCase();
+  const desc = descricao.toLowerCase();
+  if (cat.includes("rendimento") || desc.includes("cdb")) return false;
+  return cat.includes("mei") || cat.includes("(das)") || /\bdas\b/.test(desc);
+}
 
 export function inferContaFinanceira(
   forma: LancamentoFinanceiro["forma_pagamento"] | string
@@ -808,9 +828,27 @@ export function computeCompleteDreAndDfc(
   const lucroBruto = Number((receitaLiquida - cpvTotal).toFixed(2));
 
   // === 6. DESPESAS VARIÁVEIS DE VENDA (COMERCIAIS): Taxas de Maquininha & Delivery ===
-  const taxasPagamentoEDelivery = Number(
-    (analytics.dreConsolidada.taxas_pagamento * (ratioScale || 0)).toFixed(2)
-  );
+  // Calcula taxa real separada por forma de pagamento (Pix vs Cartão) para não negativar Adquirente quando só há Pix!
+  const tonRates = getCustomBrandConfig().tonConfig?.rates || {
+    Pix: 0,
+    Dinheiro: 0,
+    Cartao_Debito: 1.39,
+    Cartao_Credito: 3.2,
+  };
+  let taxasPixPeriodo = 0;
+  let taxasCartaoPeriodo = 0;
+  for (const v of vendasPeriodoValidas) {
+    const bruto = Number(v.valor_total) || 0;
+    const rate = Number(tonRates[v.forma_pagamento] || 0);
+    const fee = Number((bruto * (rate / 100)).toFixed(2));
+    if (v.forma_pagamento === "Pix") taxasPixPeriodo += fee;
+    else if (v.forma_pagamento === "Cartao_Credito" || v.forma_pagamento === "Cartao_Debito") {
+      taxasCartaoPeriodo += fee;
+    }
+  }
+  taxasPixPeriodo = Number(taxasPixPeriodo.toFixed(2));
+  taxasCartaoPeriodo = Number(taxasCartaoPeriodo.toFixed(2));
+  const taxasPagamentoEDelivery = Number((taxasPixPeriodo + taxasCartaoPeriodo).toFixed(2));
 
   // === 7. MARGEM DE CONTRIBUIÇÃO ===
   const margemContribuicao = Number((lucroBruto - taxasPagamentoEDelivery).toFixed(2));
@@ -845,7 +883,7 @@ export function computeCompleteDreAndDfc(
     if (l.grupo_dfc !== "operacional") continue;
 
     const catLower = l.categoria.toLowerCase();
-    if (catLower.includes("mei") || catLower.includes("das")) {
+    if (isDasMeiEntry(l.categoria, l.descricao)) {
       if (cfg.regime_tributario === "MEI") {
         dasMeiFixoTotal += l.valor;
       } else {
@@ -972,10 +1010,10 @@ export function computeCompleteDreAndDfc(
     (fundoTrocoCaixaAberto + vendasDinheiro + netByAccount("CAIXA_FISICO")).toFixed(2)
   );
   const saldoContaBancaria = Number(
-    (vendasPix - saidasComprasNotas + netByAccount("CONTA_BANCARIA")).toFixed(2)
+    (vendasPix - taxasPixPeriodo - saidasComprasNotas + netByAccount("CONTA_BANCARIA")).toFixed(2)
   );
   const saldoAdquirenteAReceber = Number(
-    (vendasCartao - saidasTaxasPagamento + netByAccount("ADQUIRENTE")).toFixed(2)
+    (vendasCartao - taxasCartaoPeriodo + netByAccount("ADQUIRENTE")).toFixed(2)
   );
   const saldoProjetadoCaixa = Number(
     (saldoCaixaFisico + saldoContaBancaria + saldoAdquirenteAReceber).toFixed(2)
@@ -1117,11 +1155,13 @@ export function computeMeiSummary(
   const allVendas = (snapshot.vendas || []).filter(isVendaValida);
 
   const vendasAno = allVendas.filter((v) => String(v.data_venda).startsWith(`${ano}-`));
+  // Exclui receitas financeiras (CDB / rendimentos) do Faturamento Bruto MEI (Anexo X)!
   const extrasAno = lancamentos.filter(
     (l) =>
       l.tipo === "entrada" &&
       l.grupo_dfc === "operacional" &&
-      l.data_vencimento.startsWith(`${ano}-`)
+      l.data_vencimento.startsWith(`${ano}-`) &&
+      !isReceitaFinanceira(l.categoria, l.descricao)
   );
 
   const receitaAnualComercio = Number(
@@ -1182,9 +1222,7 @@ export function computeMeiSummary(
     (l) =>
       l.tipo === "saida" &&
       l.data_vencimento.startsWith(mesPrefix) &&
-      (l.categoria.toLowerCase().includes("mei") ||
-        l.categoria.toLowerCase().includes("das") ||
-        l.descricao.toLowerCase().includes("das"))
+      isDasMeiEntry(l.categoria, l.descricao)
   );
 
   // Grade Visual dos 12 Meses do DAS-MEI (Jan a Dez, vencimento dia 20)
@@ -1198,9 +1236,7 @@ export function computeMeiSummary(
       (l) =>
         l.tipo === "saida" &&
         l.data_vencimento.startsWith(comp) &&
-        (l.categoria.toLowerCase().includes("mei") ||
-          l.categoria.toLowerCase().includes("das") ||
-          l.descricao.toLowerCase().includes("das"))
+        isDasMeiEntry(l.categoria, l.descricao)
     );
     let st: DasMesItem["status"] = "nao_lancado";
     if (found) {

@@ -7,6 +7,20 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.4] - 2027-01-01
+
+### Corrigido (Auditoria Contábil Real — Taxas Pix vs. Adquirente, Receita Financeira CDB, CSV do Contador & Slug OFX)
+- **Separação de Taxas Pix vs. Cartão (`src/services/financeService.ts`)**:
+  - Taxa Pix passa a ser debitada da `Conta Bancária` (e taxa de cartão da `Adquirente`), corrigindo o saldo negativo indevido em `Saldo Adquirente` quando 100% das vendas eram Pix.
+- **Receita Financeira (CDB / Rendimentos) & IR s/ Rendimentos (`src/services/financeService.ts`)**:
+  - Criadas categorias próprias que não inflam o Faturamento Bruto do **Anexo X MEI** e não são confundidas com a guia **DAS-MEI**.
+- **Planilha CSV do Contador & Nomes de Arquivo (`src/lib/accountingExporter.ts`)**:
+  - Coluna `Taxas` e `Valor_Liquido` agora refletem a taxa real por forma de pagamento (alinhadas 100% com a DRE).
+  - Normalização de acentos nos nomes dos arquivos `.ofx`, `.csv` e `.pdf` (`estacao-da-ro-jau-sp`).
+- Versão `v3.16.4` (Build `2027010101`, Android `versionCode 97`).
+
+---
+
 ## [3.16.3] - 2026-12-31
 
 ### Corrigido (Hotfix Crítico — Tela Branca no PDV / Visão Geral / Pix)
