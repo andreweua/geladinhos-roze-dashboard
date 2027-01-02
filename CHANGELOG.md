@@ -7,6 +7,20 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.6] - 2027-01-02
+
+### Corrigido (Trava Definitiva de Estoque na Vitrine `estacao-da-ro.html` & Sincronização `estoque_lotes`)
+- **Fim da venda de sabores sem estoque na Vitrine (`public/estacao-da-ro.html`)**:
+  - A vitrine deixou de somar linhas duplicadas de `estoque_lotes` e passou a consultar por `produto_id=in.(...)` usando sempre o **registro mais recente (`updated_at`)** de cada sabor.
+  - Adicionada **revalidação obrigatória de estoque ao vivo no Supabase no momento do checkout** (antes de enviar o pedido): se um sabor esgotou ou reduziu enquanto o cliente navegava, o envio é bloqueado automaticamente, o carrinho é ajustado e o cliente é direcionado para *Encomenda Especial*.
+- **Causa Raiz Corrigida no PDV (`src/services/dataService.ts`)**:
+  - Removida a condição `!String(lote.id).startsWith("est-")` em `registerSale`, `confirmPendingSale` e `cancelOrRefundSale`, que fazia o PDV criar linhas duplicadas sem `empresa_id` em vez de atualizar o lote canônico `est-<produto_id>`.
+- **Banco Supabase Consolidado (`emp-mx0tejej-ix70`)**:
+  - Removidos 9 registros duplicados antigos em `estoque_lotes`, deixando exatamente 1 linha canônica sincronizada por produto.
+- Versão `v3.16.6` (Build `2027010201`, Android `versionCode 99`).
+
+---
+
 ## [3.16.5] - 2027-01-01
 
 ### Melhorado (Seletor Inteligente Multi-Tenant de Ingredientes na Ficha Técnica & DRE)

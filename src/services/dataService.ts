@@ -1631,21 +1631,27 @@ export async function createNewSale(
           const novaQtd = permitirEstoqueNegativo
             ? (lote?.quantidade_disponivel ?? 0) - totalQtd
             : Math.max(0, (lote?.quantidade_disponivel ?? 0) - totalQtd);
-          if (lote && !String(lote.id).startsWith("est-")) {
-            await supabase
-              .from("estoque_lotes")
-              .update({
-                quantidade_disponivel: novaQtd,
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", lote.id);
-          } else {
-            await supabase.from("estoque_lotes").insert({
-              produto_id: produtoId,
-              quantidade_disponivel: novaQtd,
-              updated_at: new Date().toISOString(),
-            });
+          const nowStockIso = new Date().toISOString();
+          const canonLoteData: Record<string, any> = {
+            id: lote?.id || `est-${produtoId}`,
+            produto_id: produtoId,
+            empresa_id: currentId,
+            quantidade_disponivel: novaQtd,
+            updated_at: nowStockIso,
+          };
+          const upLote = await supabase.from("estoque_lotes").upsert(canonLoteData);
+          if (upLote.error) {
+            delete canonLoteData.empresa_id;
+            await supabase.from("estoque_lotes").upsert(canonLoteData);
           }
+          // Mantém todas as linhas desse produto sincronizadas para nunca divergir com a vitrine
+          await supabase
+            .from("estoque_lotes")
+            .update({
+              quantidade_disponivel: novaQtd,
+              updated_at: nowStockIso,
+            })
+            .eq("produto_id", produtoId);
         }
       }
 
@@ -1771,15 +1777,14 @@ export async function completePendingSale(
 
     for (const [produtoId, totalQtd] of qtyByProd.entries()) {
       const lote = current.estoqueLotes.find((e) => e.produto_id === produtoId);
-      if (lote && !String(lote.id).startsWith("est-")) {
-        await supabase
-          .from("estoque_lotes")
-          .update({
-            quantidade_disponivel: Math.max(0, lote.quantidade_disponivel - totalQtd),
-            updated_at: nowIso,
-          })
-          .eq("id", lote.id);
-      }
+      const novaQtd = Math.max(0, (lote?.quantidade_disponivel ?? 0) - totalQtd);
+      await supabase
+        .from("estoque_lotes")
+        .update({
+          quantidade_disponivel: novaQtd,
+          updated_at: nowIso,
+        })
+        .eq("produto_id", produtoId);
     }
 
     // Carimba o Passaporte após confirmação do pagamento pendente
@@ -1928,15 +1933,14 @@ export async function cancelOrRefundSale(
         }
         for (const [produtoId, qtdDevolver] of devolverPorProduto.entries()) {
           const lote = current.estoqueLotes.find((e) => e.produto_id === produtoId);
-          if (lote && !String(lote.id).startsWith("est-")) {
-            await supabase
-              .from("estoque_lotes")
-              .update({
-                quantidade_disponivel: lote.quantidade_disponivel + qtdDevolver,
-                updated_at: nowIso,
-              })
-              .eq("id", lote.id);
-          }
+          const novaQtd = (lote?.quantidade_disponivel ?? 0) + qtdDevolver;
+          await supabase
+            .from("estoque_lotes")
+            .update({
+              quantidade_disponivel: novaQtd,
+              updated_at: nowIso,
+            })
+            .eq("produto_id", produtoId);
         }
       }
     }

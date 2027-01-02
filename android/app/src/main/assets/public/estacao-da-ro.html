@@ -1451,27 +1451,46 @@
       await loadProductsForCurrentStore();
     };
 
+    async function fetchLiveStockMap(productIds) {
+      const stockMap = new Map();
+      if (!Array.isArray(productIds) || productIds.length === 0) return stockMap;
+      const inList = productIds.map((id) => encodeURIComponent(id)).join(",");
+      let lotes = [];
+      try {
+        lotes = await sbFetch(
+          `estoque_lotes?produto_id=in.(${inList})&select=produto_id,quantidade_disponivel,updated_at`
+        );
+      } catch {
+        lotes = await sbFetch(
+          `estoque_lotes?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&select=produto_id,quantidade_disponivel,updated_at`
+        ).catch(() => sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel,updated_at"));
+      }
+      if (Array.isArray(lotes)) {
+        // Nunca soma linhas duplicadas: usa sempre o registro mais recente (updated_at) de cada produto
+        const latestByProd = new Map();
+        lotes.forEach((l) => {
+          const ts = l.updated_at ? Date.parse(l.updated_at) || 0 : 0;
+          const prev = latestByProd.get(l.produto_id);
+          if (!prev || ts >= prev.ts) {
+            latestByProd.set(l.produto_id, {
+              qty: Math.max(0, Number(l.quantidade_disponivel) || 0),
+              ts
+            });
+          }
+        });
+        latestByProd.forEach((val, pid) => stockMap.set(pid, val.qty));
+      }
+      return stockMap;
+    }
+
     async function loadProductsForCurrentStore() {
       const statusText = document.getElementById("catalogStatusText");
       statusText.textContent = `Carregando sabores de ${storeInfo.nome}...`;
-      const [prods, lotes] = await Promise.all([
-        sbFetch(
-          `produtos?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&ativo=eq.true&select=id,nome,preco_venda,ativo&order=nome.asc`
-        ),
-        sbFetch(
-          `estoque_lotes?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&select=produto_id,quantidade_disponivel`
-        ).catch(() => sbFetch("estoque_lotes?select=produto_id,quantidade_disponivel"))
-      ]);
-
-      const stockMap = new Map();
-      if (Array.isArray(lotes)) {
-        lotes.forEach((l) => {
-          stockMap.set(
-            l.produto_id,
-            (stockMap.get(l.produto_id) || 0) + (Number(l.quantidade_disponivel) || 0)
-          );
-        });
-      }
+      const prods = await sbFetch(
+        `produtos?empresa_id=eq.${encodeURIComponent(storeInfo.id)}&ativo=eq.true&select=id,nome,preco_venda,ativo&order=nome.asc`
+      );
+      const prodIds = Array.isArray(prods) ? prods.map((p) => p.id) : [];
+      const stockMap = await fetchLiveStockMap(prodIds);
 
       if (Array.isArray(prods)) {
         products = prods.map((p) => ({
@@ -1486,6 +1505,7 @@
             : `Nenhum produto ativo cadastrado em ${storeInfo.nome} ainda.`;
       }
       renderMenu();
+      updateCartBar();
     }
 
     async function renderOrderTracking(orderId) {
@@ -1897,6 +1917,41 @@
       isSubmittingOrder = true;
       const submitBtn = e.target.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
+
+      // Revalidação obrigatória de estoque ao vivo no Supabase antes de concluir a venda
+      try {
+        const liveStockMap = await fetchLiveStockMap(entries.map((it) => it.id));
+        const shortages = [];
+        for (const it of entries) {
+          const liveQty = liveStockMap.has(it.id) ? liveStockMap.get(it.id) : 0;
+          const prodObj = products.find((p) => p.id === it.id);
+          if (prodObj) prodObj.estoque = liveQty;
+          if (liveQty <= 0) {
+            delete cart[it.id];
+            shortages.push(`• ${it.nome}: esgotado para pronta-entrega (use "Encomendar")`);
+          } else if (it.qty > liveQty) {
+            cart[it.id] = liveQty;
+            shortages.push(`• ${it.nome}: ajustado para o limite disponível no freezer`);
+          }
+        }
+        if (shortages.length > 0) {
+          renderMenu();
+          updateCartBar();
+          if (Object.keys(cart).length === 0) {
+            modal.classList.remove("open");
+          } else {
+            renderCheckoutSummary();
+          }
+          isSubmittingOrder = false;
+          if (submitBtn) submitBtn.disabled = false;
+          alert(
+            `⚠️ O estoque foi atualizado em tempo real:\n\n${shortages.join("\n")}\n\nRevise seu carrinho ou clique em "📩 Encomendar" para sabores esgotados.`
+          );
+          return;
+        }
+      } catch (stockErr) {
+        console.warn("Aviso ao revalidar estoque ao vivo:", stockErr);
+      }
 
       const name = document.getElementById("clientName").value.trim();
       const phone = document.getElementById("clientPhone").value.trim();

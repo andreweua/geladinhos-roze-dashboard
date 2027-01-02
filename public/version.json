@@ -1,7 +1,7 @@
 {
-  "version": "3.16.5",
-  "build": 2027010102,
-  "releaseDate": "2026-12-28T02:15:00.000Z",
+  "version": "3.16.6",
+  "build": 2027010201,
+  "releaseDate": "2027-01-02T03:10:00.000Z",
   "features": [
     "Entradas Pix (PagBank / Ton) detalhadas com Data, Hora, Pagador, Origem e botão de Vincular diretamente ao pedido online ou venda PDV — dispensar tira apenas do alerta, mantendo histórico permanente na Visão Geral e no Financeiro",
     "PDV: ao gerar um QR Code Pix e sair sem finalizar, a venda fica salva automaticamente como Pendente (fora dos gráficos/DRE/estoque) podendo ser reaberta e vinculada se o Pix cair"
