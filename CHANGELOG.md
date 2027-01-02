@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.8] - 2027-01-02
+
+### Adicionado (Fotos Reais Responsivas nos Cards da Vitrine Estação da Rô)
+- **Galeria Otimizada de Sabores (`public/images/sabores/`)**:
+  - Adicionadas e otimizadas para web (`800px`, ~113KB–150KB, carregamento rápido em 4G) as fotos reais de **Brigadeiro com Casquinha**, **Beijinho**, **Ninho com Nutella**, **Leite Ninho** e **Romeu e Julieta**.
+- **Cards Responsivos (`public/estacao-da-ro.html`)**:
+  - Enquadramento responsivo (`aspect-ratio: 4/3` em desktop/tablet e `16/10` no celular) com `object-fit: cover`, ponto focal ajustado por foto, zoom suave no hover, badge de disponibilidade flutuante e miniatura real no modal de **Encomenda Especial**.
+- Versão `v3.16.8` (Build `2027010203`, Android `versionCode 101`).
+
+---
+
 ## [3.16.7] - 2027-01-02
 
 ### Melhorado (Redesign UX/UI do Modal de Encomenda Especial na Vitrine)

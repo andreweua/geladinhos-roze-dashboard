@@ -350,6 +350,63 @@
       justify-content: space-between;
       gap: 12px;
       box-shadow: 0 4px 14px rgba(74, 21, 37, 0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(74, 21, 37, 0.1);
+    }
+    .product-card.has-photo {
+      padding: 0;
+      overflow: hidden;
+      gap: 0;
+    }
+    .product-photo-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--cream-100), var(--cream-200));
+      border-bottom: 1px solid var(--cream-200);
+    }
+    @media (max-width: 480px) {
+      .product-photo-wrap {
+        aspect-ratio: 16 / 10;
+      }
+    }
+    .product-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .product-card.has-photo:hover .product-photo {
+      transform: scale(1.04);
+    }
+    .product-photo-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(4px);
+      margin-top: 0 !important;
+    }
+    .product-card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+    }
+    .enc-flavor-emoji img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 11px;
+      display: block;
     }
     .flavor-avatar {
       width: 48px;
@@ -1486,8 +1543,57 @@
     }
 
     function getFlavorMeta(name) {
-      const n = String(name || "").toLowerCase();
-      if (n.includes("nutella") || n.includes("chocolate") || n.includes("brigadeiro") || n.includes("ovomaltine")) {
+      const n = String(name || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+      if (n.includes("brigadeiro")) {
+        return {
+          emoji: "🍫",
+          cat: "cremosos",
+          desc: "Brigadeiro cremoso gourmet 150ml com casquinha crocante de chocolate.",
+          photo: "./images/sabores/brigadeiro-com-casquinha.jpg",
+          photoPos: "center center"
+        };
+      }
+      if (n.includes("ninho") && n.includes("nutella")) {
+        return {
+          emoji: "🍫",
+          cat: "cremosos",
+          desc: "Base cremosa de Leite Ninho 150ml com camada generosa de Nutella original.",
+          photo: "./images/sabores/ninho-com-nutella.jpg",
+          photoPos: "center 62%"
+        };
+      }
+      if (n.includes("romeu") || n.includes("julieta")) {
+        return {
+          emoji: "🧀",
+          cat: "cremosos",
+          desc: "Creme suave de queijo com goiabada artesanal cremosa de 150ml.",
+          photo: "./images/sabores/romeu-e-julieta.jpg",
+          photoPos: "center 58%"
+        };
+      }
+      if (n.includes("beijinho") || n.includes("coco")) {
+        return {
+          emoji: "🥥",
+          cat: "cremosos",
+          desc: "Leite de coco e coco ralado úmido na medida certa.",
+          photo: "./images/sabores/beijinho.jpg",
+          photoPos: "center 56%"
+        };
+      }
+      if (n.includes("ninho") && !n.includes("morango")) {
+        return {
+          emoji: "🥛",
+          cat: "cremosos",
+          desc: "Geladinho gourmet 150ml ultra cremoso feito com Leite Ninho original.",
+          photo: "./images/sabores/ninho.jpg",
+          photoPos: "center 62%"
+        };
+      }
+      if (n.includes("nutella") || n.includes("chocolate") || n.includes("ovomaltine")) {
         return { emoji: "🍫", cat: "cremosos", desc: "Base ultra cremosa de 150ml com recheio generoso de chocolate." };
       }
       if (n.includes("morango") || n.includes("maracuj") || n.includes("frutas") || n.includes("lim")) {
@@ -1496,11 +1602,8 @@
       if (n.includes("pudim")) {
         return { emoji: "🍮", cat: "cremosos", desc: "Sabor autêntico de pudim de leite condensado com calda." };
       }
-      if (n.includes("paçoca") || n.includes("pacoca")) {
+      if (n.includes("pacoca")) {
         return { emoji: "🥜", cat: "cremosos", desc: "Cremoso com paçoca tradicional e pedacinhos crocantes." };
-      }
-      if (n.includes("beijinho") || n.includes("coco")) {
-        return { emoji: "🥥", cat: "cremosos", desc: "Leite de coco e coco ralado úmido na medida certa." };
       }
       return { emoji: "🍨", cat: "cremosos", desc: "Geladinho gourmet artesanal de 150ml super cremoso." };
     }
@@ -1787,6 +1890,39 @@
                  </div>`
               : `<button type="button" class="btn-add-one" onclick="changeQty('${p.id}', 1)">+ Adicionar</button>`;
 
+          if (meta.photo) {
+            const floatingBadge =
+              maxStock > 0
+                ? `<span class="badge-stock badge-ok product-photo-badge">● Pronta-entrega</span>`
+                : `<span class="badge-stock badge-order product-photo-badge">⏱ Sob encomenda</span>`;
+            return `
+              <article class="product-card has-photo">
+                <div class="product-photo-wrap">
+                  ${floatingBadge}
+                  <img
+                    class="product-photo"
+                    src="${meta.photo}"
+                    alt="${escHtml(p.nome)} — Geladinho Gourmet 150ml"
+                    loading="lazy"
+                    decoding="async"
+                    style="object-position:${meta.photoPos || "center center"};"
+                    onerror="this.closest('.product-photo-wrap').style.display='none'"
+                  />
+                </div>
+                <div class="product-card-body">
+                  <div>
+                    <div class="product-name">${escHtml(p.nome)}</div>
+                    <div class="product-desc">${meta.desc}</div>
+                  </div>
+                  <div class="product-bottom">
+                    <div class="price">${brl(p.preco_venda)}</div>
+                    ${actionHtml}
+                  </div>
+                </div>
+              </article>
+            `;
+          }
+
           return `
             <article class="product-card">
               <div style="display:flex;gap:12px;align-items:flex-start;">
@@ -1840,7 +1976,13 @@
       const subEl = document.getElementById("encModalSub");
       if (subEl) subEl.textContent = `Produção artesanal sob medida • ${storeInfo.nome}`;
       const emojiEl = document.getElementById("encFlavorEmoji");
-      if (emojiEl) emojiEl.textContent = meta.emoji;
+      if (emojiEl) {
+        if (meta.photo) {
+          emojiEl.innerHTML = `<img src="${meta.photo}" alt="${escHtml(prod.nome)}" style="object-position:${meta.photoPos || "center center"};" />`;
+        } else {
+          emojiEl.textContent = meta.emoji;
+        }
+      }
       const displayEl = document.getElementById("encFlavorDisplay");
       if (displayEl) displayEl.textContent = prod.nome;
       const unitEl = document.getElementById("encFlavorUnitPrice");
