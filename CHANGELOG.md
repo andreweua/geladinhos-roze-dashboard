@@ -7,6 +7,14 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.9] - 2027-01-02
+
+### Adicionado
+- Adicionada e otimizada a foto real responsiva do sabor **Ninho com Morango** (`public/images/sabores/ninho-com-morango.jpg`) na vitrine `public/estacao-da-ro.html` e no modal de Encomenda Especial.
+- Versão `v3.16.9` (Build `2027010204`, Android `versionCode 102`).
+
+---
+
 ## [3.16.8] - 2027-01-02
 
 ### Adicionado (Fotos Reais Responsivas nos Cards da Vitrine Estação da Rô)
