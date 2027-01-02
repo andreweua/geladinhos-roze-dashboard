@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento SemÃ¢ntico (SemVer)](https://semver.org
 
 ---
 
+## [3.16.7] - 2027-01-02
+
+### Melhorado (Redesign UX/UI do Modal de Encomenda Especial na Vitrine)
+- **Card de Encomenda Especial (`public/estacao-da-ro.html`)**:
+  - Corrigida a classe `.modal-card` inexistente (que deixava o modal transparente sobre o fundo escuro) para `.modal` com fundo branco sólido, bordas arredondadas, sombra elevada e scroll interno.
+  - Aplicada a identidade visual oficial da **Estação da Rô** (cabeçalho em gradiente vinho com filete dourado, card resumo do sabor selecionado com emoji, preço unitário e **total estimado atualizado em tempo real**).
+  - Adicionados chips rápidos de quantidade (`5`, `10`, `15`, `20`, `30 un.`), grade responsiva Nome + WhatsApp, foco estilizado em vinho e fechamento por `✕`, clique fora ou tecla `Esc`.
+- Versão `v3.16.7` (Build `2027010202`, Android `versionCode 100`).
+
+---
+
 ## [3.16.6] - 2027-01-02
 
 ### Corrigido (Trava Definitiva de Estoque na Vitrine `estacao-da-ro.html` & Sincronização `estoque_lotes`)

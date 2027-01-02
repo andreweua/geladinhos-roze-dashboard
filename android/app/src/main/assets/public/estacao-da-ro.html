@@ -575,11 +575,126 @@
       width: 100%;
       padding: 11px 12px;
       border-radius: 12px;
-      border: 1px solid var(--cream-200);
+      border: 1.5px solid var(--cream-200);
       background: var(--cream-50);
       font-size: 15px;
       font-family: inherit;
       color: var(--ink-900);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--wine-900);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(107, 15, 43, 0.12);
+    }
+    /* ENCOMENDA ESPECIAL - UX/UI ESTAÇÃO DA RÔ */
+    .modal-head-encomenda {
+      background: linear-gradient(135deg, var(--wine-950) 0%, var(--wine-900) 65%, var(--wine-800) 100%);
+      border-bottom: 3px solid var(--gold-500);
+    }
+    .modal-head-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.82);
+      margin-top: 2px;
+    }
+    .enc-flavor-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, var(--cream-50) 0%, var(--cream-100) 100%);
+      border: 1.5px solid var(--cream-200);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+    .enc-flavor-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .enc-flavor-emoji {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--cream-200);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(107, 15, 43, 0.08);
+    }
+    .enc-flavor-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--wine-900);
+      line-height: 1.25;
+    }
+    .enc-flavor-unit {
+      font-size: 12px;
+      color: var(--ink-600);
+      margin-top: 2px;
+    }
+    .enc-flavor-total {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .enc-flavor-total span {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-600);
+    }
+    .enc-flavor-total strong {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--wine-900);
+    }
+    .enc-notice {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-left: 4px solid var(--gold-500);
+      color: #78350F;
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .enc-qty-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .enc-qty-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--cream-200);
+      background: #fff;
+      color: var(--wine-900);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .enc-qty-chip:hover, .enc-qty-chip.active {
+      background: var(--wine-900);
+      border-color: var(--wine-900);
+      color: #fff;
+    }
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .field-grid-2 { grid-template-columns: 1fr; }
     }
     .mode-switch {
       display: grid;
@@ -1030,37 +1145,56 @@
   </div>
 
   <!-- MODAL DE ENCOMENDA ESPECIAL (QUANDO EXCEDE O ESTOQUE DE PRONTA-ENTREGA) -->
-  <div class="modal-backdrop" id="encomendaModal">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>📩 Fazer Encomenda Especial</h3>
-        <button type="button" class="close-btn" id="closeEncomendaBtn">✕</button>
+  <div class="modal-backdrop" id="encomendaModal" role="dialog" aria-modal="true" aria-labelledby="encModalTitle">
+    <div class="modal">
+      <div class="modal-head modal-head-encomenda">
+        <div>
+          <h3 id="encModalTitle">🚂 Encomenda Especial</h3>
+          <div class="modal-head-sub" id="encModalSub">Produção artesanal sob medida • Estação da Rô</div>
+        </div>
+        <button type="button" class="modal-close" id="closeEncomendaBtn" aria-label="Fechar janela">✕</button>
       </div>
 
-      <div
-        id="encomendaNotice"
-        style="background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:12px;padding:12px;font-size:13px;line-height:1.45;margin-bottom:14px;"
-      ></div>
-
-      <form id="encomendaForm">
-        <div class="field">
-          <label>Sabor Selecionado</label>
-          <input type="text" id="encFlavorName" readonly style="background:#F3F4F6;font-weight:700;" />
+      <form class="modal-body" id="encomendaForm">
+        <div class="enc-flavor-card">
+          <div class="enc-flavor-left">
+            <div class="enc-flavor-emoji" id="encFlavorEmoji">🍧</div>
+            <div style="min-width:0;">
+              <div class="enc-flavor-name" id="encFlavorDisplay">Sabor Selecionado</div>
+              <div class="enc-flavor-unit" id="encFlavorUnitPrice">R$ 0,00 por unidade (150ml)</div>
+            </div>
+          </div>
+          <div class="enc-flavor-total">
+            <span>Estimado</span>
+            <strong id="encEstimatedTotal">R$ 0,00</strong>
+          </div>
         </div>
 
+        <input type="hidden" id="encFlavorName" />
+
+        <div id="encomendaNotice" class="enc-notice"></div>
+
         <div class="field">
-          <label for="encQty">Quantidade Desejada (un.) *</label>
+          <label for="encQty">Quantidade Desejada (unidades) *</label>
           <input type="number" id="encQty" min="1" max="500" required />
+          <div class="enc-qty-chips" id="encQtyChips">
+            <button type="button" class="enc-qty-chip" data-qty="5">5 un.</button>
+            <button type="button" class="enc-qty-chip" data-qty="10">10 un.</button>
+            <button type="button" class="enc-qty-chip" data-qty="15">15 un.</button>
+            <button type="button" class="enc-qty-chip" data-qty="20">20 un.</button>
+            <button type="button" class="enc-qty-chip" data-qty="30">30 un.</button>
+          </div>
         </div>
 
-        <div class="field">
-          <label for="encClientName">Seu Nome *</label>
-          <input type="text" id="encClientName" required placeholder="Ex: Maria Clara" />
-        </div>
-
-        <div class="field">
-          <label for="encClientPhone">Seu WhatsApp *</label>
-          <input type="tel" id="encClientPhone" required placeholder="(14) 99999-9999" />
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="encClientName">Seu Nome *</label>
+            <input type="text" id="encClientName" required placeholder="Ex: Maria Clara" />
+          </div>
+          <div class="field">
+            <label for="encClientPhone">Seu WhatsApp *</label>
+            <input type="tel" id="encClientPhone" required placeholder="(14) 99999-9999" />
+          </div>
         </div>
 
         <div class="field">
@@ -1070,14 +1204,17 @@
 
         <div class="field">
           <label for="encNotes">Observações (outros sabores, entrega, etc.)</label>
-          <textarea id="encNotes" rows="2" placeholder="Opcional..."></textarea>
+          <textarea id="encNotes" rows="2" placeholder="Opcional — ex: entrega no Centro, misturar com outros sabores..."></textarea>
         </div>
 
-        <div id="encSuccessMsg" style="display:none;background:#ECFDF5;border:1px solid #10B981;color:#065F46;border-radius:10px;padding:10px;font-size:13px;font-weight:700;margin-bottom:10px;"></div>
+        <div id="encSuccessMsg" style="display:none;background:#ECFDF5;border:1.5px solid #10B981;color:#065F46;border-radius:12px;padding:12px;font-size:13px;font-weight:700;"></div>
 
-        <button type="submit" class="btn btn-gold" style="width:100%;font-size:14px;">
-          📣 Enviar Encomenda &amp; Notificar Administração
+        <button type="submit" class="btn btn-gold" style="width:100%;font-size:15px;padding:13px 16px;">
+          📣 Solicitar Encomenda no WhatsApp
         </button>
+        <p style="font-size:11px;color:var(--ink-600);text-align:center;margin-top:-6px;">
+          Sua encomenda também é registrada automaticamente no nosso painel de produção.
+        </p>
       </form>
     </div>
   </div>
@@ -1674,6 +1811,18 @@
     let isSubmittingEncomenda = false;
     let isSubmittingOrder = false;
 
+    function updateEncomendaEstimate() {
+      if (!encomendaProduct) return;
+      const qtyInput = document.getElementById("encQty");
+      const qty = Math.max(1, parseInt(qtyInput?.value || "1", 10) || 1);
+      const totalEst = qty * Number(encomendaProduct.preco_venda || 0);
+      const estEl = document.getElementById("encEstimatedTotal");
+      if (estEl) estEl.textContent = brl(totalEst);
+      document.querySelectorAll("#encQtyChips .enc-qty-chip").forEach((chip) => {
+        chip.classList.toggle("active", Number(chip.dataset.qty) === qty);
+      });
+    }
+
     window.openEncomendaModal = function (id, suggestedQty) {
       if (!storeInfo.vitrineAberta) {
         alert(`No momento a unidade ${storeInfo.nome} está fechada para novos pedidos (${storeInfo.horarioFuncionamento}). Volte no nosso horário de atendimento!`);
@@ -1682,29 +1831,64 @@
       const prod = products.find((p) => p.id === id);
       if (!prod) return;
       encomendaProduct = prod;
+      const meta = getFlavorMeta(prod.nome);
       const maxStock = Math.max(0, Number(prod.estoque) || 0);
       const notice = document.getElementById("encomendaNotice");
       const successBox = document.getElementById("encSuccessMsg");
       if (successBox) successBox.style.display = "none";
 
+      const subEl = document.getElementById("encModalSub");
+      if (subEl) subEl.textContent = `Produção artesanal sob medida • ${storeInfo.nome}`;
+      const emojiEl = document.getElementById("encFlavorEmoji");
+      if (emojiEl) emojiEl.textContent = meta.emoji;
+      const displayEl = document.getElementById("encFlavorDisplay");
+      if (displayEl) displayEl.textContent = prod.nome;
+      const unitEl = document.getElementById("encFlavorUnitPrice");
+      if (unitEl) unitEl.textContent = `${brl(prod.preco_venda)} por unidade (150ml)`;
+
       if (maxStock > 0) {
         notice.innerHTML =
           `<strong>⚠️ Limite de pronta-entrega atingido!</strong><br/>` +
-          `O sabor <strong>${escHtml(prod.nome)}</strong> atingiu o limite disponível no freezer para entrega imediata (já mantivemos o máximo disponível no seu carrinho). ` +
-          `Se precisar de mais unidades, faça uma <strong>Encomenda Especial</strong> abaixo — nossa administração será notificada na hora!`;
+          `Já mantivemos o máximo disponível no freezer no seu carrinho. ` +
+          `Para pedir mais unidades de <strong>${escHtml(prod.nome)}</strong>, preencha abaixo e nossa produção será notificada na hora.`;
       } else {
         notice.innerHTML =
-          `<strong>📩 Sabor disponível sob encomenda!</strong><br/>` +
-          `No momento <strong>${escHtml(prod.nome)}</strong> está esgotado para pronta-entrega, mas produzimos sob encomenda! Preencha abaixo e notificaremos nossa administração imediatamente.`;
+          `<strong>⏱️ Sabor disponível sob encomenda!</strong><br/>` +
+          `No momento <strong>${escHtml(prod.nome)}</strong> não está disponível para pronta-entrega, mas produzimos fresquinho sob encomenda para você.`;
       }
 
       document.getElementById("encFlavorName").value = `${prod.nome} (${brl(prod.preco_venda)} un.)`;
       document.getElementById("encQty").value = String(Math.max(1, suggestedQty || maxStock + 1));
+      updateEncomendaEstimate();
       document.getElementById("encomendaModal").classList.add("open");
     };
 
+    document.getElementById("encQty")?.addEventListener("input", updateEncomendaEstimate);
+    document.getElementById("encQtyChips")?.addEventListener("click", (e) => {
+      const chip = e.target.closest(".enc-qty-chip");
+      if (!chip) return;
+      const qtyInput = document.getElementById("encQty");
+      if (qtyInput) {
+        qtyInput.value = String(chip.dataset.qty || "5");
+        updateEncomendaEstimate();
+      }
+    });
+
     document.getElementById("closeEncomendaBtn")?.addEventListener("click", () => {
       document.getElementById("encomendaModal").classList.remove("open");
+    });
+
+    document.getElementById("encomendaModal")?.addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) {
+        e.currentTarget.classList.remove("open");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.getElementById("encomendaModal")?.classList.remove("open");
+        document.getElementById("checkoutModal")?.classList.remove("open");
+      }
     });
 
     document.getElementById("encomendaForm")?.addEventListener("submit", async (e) => {
